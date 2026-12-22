@@ -22,13 +22,13 @@ $config = [
         DIRECTORY_SEPARATOR,
     'debug' => false,
     'dispatcher' => [
-        'defaultTaskNamespace' => 'Stub\\Module\\Frontend\\Task'
+        'defaultTaskNamespace' => 'Stub\\Module\\Frontend\\Task',
     ],
     'loader' => [
         'registerNamespaces' => [
             'Stub\\Module\\Admin\\Task' => TEST_STUB_DIR . 'Module/Admin/Task',
             'Stub\\Module\\Frontend\\Task' => TEST_STUB_DIR . 'Module/Frontend/Task',
-        ]
+        ],
     ],
     'logPath' => dirname(__DIR__) .
         DIRECTORY_SEPARATOR . '_data' .
@@ -45,21 +45,21 @@ $config = [
             'className' => 'Stub\\Module\\Admin\\Module',
             'path' => TEST_STUB_DIR . 'Module/Admin/Module.php',
             'metadata' => [
-                'taskNamespace' => 'Stub\\Module\\Admin\\Task'
-            ]
+                'taskNamespace' => 'Stub\\Module\\Admin\\Task',
+            ],
         ],
         'Frontend' => [
             'className' => 'Stub\\Module\\Frontend\\Module',
             'path' => TEST_STUB_DIR . 'Module/Frontend/Module.php',
             'metadata' => [
-                'taskNamespace' => 'Stub\\Module\\Frontend\\Task'
-            ]
-        ]
+                'taskNamespace' => 'Stub\\Module\\Frontend\\Task',
+            ],
+        ],
     ],
     'router' => [
         'defaultPaths' => [
-            'module' => 'Frontend'
-        ]
+            'module' => 'Frontend',
+        ],
     ],
     'services' => [
         'Stub\Provider\EventManager',
@@ -69,7 +69,7 @@ $config = [
         'Stub\Provider\Router',
         'Stub\Provider\ConsoleOutput',
     ],
-    'timezone' => 'Europe/London'
+    'timezone' => 'Europe/London',
 ];
 $di = (new DiFactory(new Config($config)))->createDefaultCli();
 $app = (new AppFactory($di))->createForCli();

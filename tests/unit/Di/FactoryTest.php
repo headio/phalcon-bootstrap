@@ -44,108 +44,53 @@ class FactoryTest extends UnitTest
 
     public function testFactoryCanCreateDiForCliContext(): void
     {
-        $this->specify(
-            'Factory creates a dependency injection container for the cli',
-            function () {
-                expect($this->mock->createDefaultCli())->isInstanceOf(Cli::class);
-            }
-        );
+        expect($this->mock->createDefaultCli())->toBeInstanceOf(Cli::class);
     }
 
     public function testFactoryCanCreateDiForMvcContext(): void
     {
-        $this->specify(
-            'Factory creates dependency injection container for an MVC context',
-            function () {
-                expect($this->mock->createDefaultMvc())->isInstanceOf(FactoryDefault::class);
-            }
-        );
+        expect($this->mock->createDefaultMvc())->toBeInstanceOf(FactoryDefault::class);
     }
 
     public function testFactoryCanCreateDiForNamedContext(): void
     {
-        $this->specify(
-            'Factory creates dependency injection container for named context',
-            function () {
-                expect($this->mock->create(new Di()))->isInstanceOf(DiInterface::class);
-            }
-        );
+        expect($this->mock->create(new Di()))->toBeInstanceOf(DiInterface::class);
     }
 
     public function testFactoryCanConfigureDiContainer(): void
     {
-        $this->describe(
-            'Factory can configure a dependency injection container',
-            function () {
-                $result = $this->mock->create(new Di());
+        $result = $this->mock->create(new Di());
 
-                $this->should(
-                    'have registered config as a service dependency',
-                    function () use ($result) {
-                        expect($result->get('config'))->isInstanceOf(Config::class);
-                    }
-                );
+        expect($result->get('config'))->toBeInstanceOf(Config::class);
 
-                $this->should(
-                    'return config property value',
-                    function () use ($result) {
-                        $config = $result->get('config');
-                        expect($config->get('locale'))->equals('en_GB');
-                    }
-                );
+        $config = $result->get('config');
+        expect($config->get('locale'))->toEqual('en_GB');
 
-                $this->should(
-                    'have registered crypt service dependency',
-                    function () use ($result) {
-                        expect($result->has('crypt'))->equals(true);
-                    }
-                );
+        expect($result->has('crypt'))->toEqual(true);
 
-                $this->should(
-                    'have registered security service dependency',
-                    function () use ($result) {
-                        expect($result->has('security'))->equals(true);
-                    }
-                );
+        expect($result->has('security'))->toEqual(true);
 
-                $this->should(
-                    'return instance of annotations apcu adapter in live modus',
-                    function () use ($result) {
-                        expect($result->get('annotations'))->isInstanceOf(Apcu::class);
-                    }
-                );
+        expect($result->get('annotations'))->toBeInstanceOf(Apcu::class);
 
-                $this->should(
-                    'return instance of annotations memory adapter in debug modus',
-                    function () {
-                        $config = (new Config($this->_config()))
-                            ->merge(
-                                new Config(
-                                    [
-                                        'debug' => true
-                                    ]
-                                )
-                            );
-                        $mock = Mockery::mock(Factory::class, [$config])->makePartial();
-                        $result = $mock->create(new Di());
+        $config = (new Config($this->_config()))
+            ->merge(
+                new Config(
+                    [
+                        'debug' => true,
+                    ]
+                )
+            );
+        $mock = Mockery::mock(Factory::class, [$config])->makePartial();
+        $result = $mock->create(new Di());
 
-                        expect($result->get('annotations'))->isInstanceOf(Memory::class);
-                    }
-                );
-            }
-        );
+        expect($result->get('annotations'))->toBeInstanceOf(Memory::class);
     }
 
     public function testFactoryIsCliAware(): void
     {
-        $this->specify(
-            'Factory assigns cli config during cli dependency injection container instantiation',
-            function () {
-                $result = $this->mock->create(new Cli())->getConfig()['cli'];
+        $result = $this->mock->create(new Cli())->getConfig()['cli'];
 
-                expect($result)->true();
-            }
-        );
+        expect($result)->toBeTrue();
     }
 
     /**
@@ -170,16 +115,16 @@ class FactoryTest extends UnitTest
                     'hash' => Security::CRYPT_BLOWFISH,
                     'key' => 'AQx.+ZXCV!Q3|_[%:45T$%B&+i8s7]s9~8_4L!<@[Y/_RwIP_8vS|:+.$>/$E,Tx',
                     'workFactor' => 12,
-                    'useSigning' => true
-                ]
+                    'useSigning' => true,
+                ],
             ],
             'services' => [
                 'Stub\Provider\EventManager',
                 'Stub\Provider\Annotation',
                 'Stub\Provider\Crypt',
-                'Stub\Provider\Security'
+                'Stub\Provider\Security',
             ],
-            'timezone' => 'Europe/London'
+            'timezone' => 'Europe/London',
         ];
     }
 }

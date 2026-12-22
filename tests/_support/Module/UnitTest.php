@@ -9,10 +9,7 @@ declare(strict_types=1);
 
 namespace Module;
 
-use Codeception\Specify;
-use Codeception\Util\Debug;
 use Codeception\Test\Unit;
-use Phalcon\Di;
 use ReflectionClass;
 use ReflectionMethod;
 use ReflectionProperty;
@@ -20,17 +17,7 @@ use UnitTester;
 
 class UnitTest extends Unit
 {
-    use Specify;
-
     protected UnitTester $tester;
-
-    /**
-     * {@inheritDoc}
-     */
-    protected function debug($mixed)
-    {
-        return Debug::debug($mixed);
-    }
 
     /**
      * Get inaccessible class property
@@ -45,7 +32,7 @@ class UnitTest extends Unit
 
         if ($rc->hasProperty($name)) {
             $prop = $rc->getProperty($name);
-            $prop->setAccessible(true);
+
             return $prop;
         }
 
@@ -68,7 +55,7 @@ class UnitTest extends Unit
 
         if ($rc->hasMethod($method)) {
             $method = $rc->getMethod($method);
-            $method->setAccessible(true);
+
             return $method;
         }
 

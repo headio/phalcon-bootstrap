@@ -41,8 +41,8 @@ class ConsoleCest
             ]
         );
 
-        expect($ct->getTask())->isInstanceOf(Main::class);
-        expect($ct->getOutput())->equals('Main action' . PHP_EOL);
+        expect($ct->getTask())->toBeInstanceOf(Main::class);
+        expect($ct->getOutput())->toEqual('Main action' . PHP_EOL);
     }
 
     public function canExecuteCommandOnDefaultHandler(IntegrationTester $I): void
@@ -52,12 +52,12 @@ class ConsoleCest
         $ct->execute(
             [
                 'boot.php',
-                'main'
+                'main',
             ]
         );
 
-        expect($ct->getTask())->isInstanceOf(Main::class);
-        expect($ct->getOutput())->equals('Main action' . PHP_EOL);
+        expect($ct->getTask())->toBeInstanceOf(Main::class);
+        expect($ct->getOutput())->toEqual('Main action' . PHP_EOL);
     }
 
     public function canExecuteDefaultActionOnDefaultHandler(IntegrationTester $I): void
@@ -68,12 +68,12 @@ class ConsoleCest
             [
                 'boot.php',
                 'main',
-                'main'
+                'main',
             ]
         );
 
-        expect($ct->getTask())->isInstanceOf(Main::class);
-        expect($ct->getOutput())->equals('Main action' . PHP_EOL);
+        expect($ct->getTask())->toBeInstanceOf(Main::class);
+        expect($ct->getOutput())->toEqual('Main action' . PHP_EOL);
     }
 
     public function canExecuteCommandOnKnownHandler(IntegrationTester $I): void
@@ -83,12 +83,12 @@ class ConsoleCest
         $ct->execute(
             [
                 'boot.php',
-                'Foo'
+                'Foo',
             ]
         );
 
-        expect($ct->getTask())->isInstanceOf(Foo::class);
-        expect($ct->getOutput())->equals('Main action' . PHP_EOL);
+        expect($ct->getTask())->toBeInstanceOf(Foo::class);
+        expect($ct->getOutput())->toEqual('Main action' . PHP_EOL);
     }
 
     public function canExecuteNamedActionOnKnownHandler(IntegrationTester $I): void
@@ -99,12 +99,12 @@ class ConsoleCest
             [
                 'boot.php',
                 'Foo',
-                'another'
+                'another',
             ]
         );
 
-        expect($ct->getTask())->isInstanceOf(Foo::class);
-        expect($ct->getOutput())->equals('Another action' . PHP_EOL);
+        expect($ct->getTask())->toBeInstanceOf(Foo::class);
+        expect($ct->getOutput())->toEqual('Another action' . PHP_EOL);
     }
 
     public function canExecuteCommandOnUnknownHandler(IntegrationTester $I): void
@@ -115,7 +115,7 @@ class ConsoleCest
                 $this->ct->execute(
                     [
                         'boot.php',
-                        'Frontend'
+                        'Frontend',
                     ]
                 );
             }
@@ -131,7 +131,7 @@ class ConsoleCest
                     [
                         'boot.php',
                         'Foo',
-                        'bar'
+                        'bar',
                     ]
                 );
             }
@@ -146,12 +146,12 @@ class ConsoleCest
             [
                 'boot.php',
                 'foo',
-                'forward'
+                'forward',
             ]
         );
 
-        expect($ct->getTask())->isInstanceOf(Foo::class);
-        expect($ct->getOutput())->equals('Another action' . PHP_EOL);
+        expect($ct->getTask())->toBeInstanceOf(Foo::class);
+        expect($ct->getOutput())->toEqual('Another action' . PHP_EOL);
     }
 
     public function eventListenerCallsMiddleware(IntegrationTester $I): void
@@ -162,10 +162,10 @@ class ConsoleCest
             [
                 'boot.php',
                 'Foo',
-                'timezone'
+                'timezone',
             ]
         );
-        expect($ct->getOutput())->equals('America/New_York' . PHP_EOL);
+        expect($ct->getOutput())->toEqual('America/New_York' . PHP_EOL);
     }
 
     public function canExecuteListActionOnKnownHandler(IntegrationTester $I): void
@@ -177,22 +177,22 @@ class ConsoleCest
                 'boot.php',
                 'foo',
                 'list',
-                '--foo=bar'
+                '--foo=bar',
             ]
         );
 
         $expected =
 <<<'TABLE'
-+----+-------+
-| id | label |
-+----+-------+
-| 1  | foo   |
-| 2  | bar   |
-+----+-------+
+    +----+-------+
+    | id | label |
+    +----+-------+
+    | 1  | foo   |
+    | 2  | bar   |
+    +----+-------+
 
-TABLE;
+    TABLE;
 
-        expect($ct->getOutput())->equals($expected);
+        expect($ct->getOutput())->toEqual($expected);
     }
 
     public function canExecuteCreateActionWithoutArgumentsOnKnownHandler(IntegrationTester $I): void
@@ -204,7 +204,7 @@ TABLE;
                     [
                         'boot.php',
                         'foo',
-                        'create'
+                        'create',
                     ]
                 );
             }
@@ -224,7 +224,7 @@ TABLE;
             ]
         );
 
-        expect($ct->getOutput())->equals('Role created' . PHP_EOL);
+        expect($ct->getOutput())->toEqual('Role created' . PHP_EOL);
     }
 
     public function canExecuteSearchActionWithArgumentsOnKnownHandler(IntegrationTester $I): void
@@ -236,21 +236,21 @@ TABLE;
                 'boot.php',
                 'foo',
                 'search',
-                '--label=foo'
+                '--label=foo',
             ]
         );
 
         $expected =
 <<<'TABLE'
-+----+-------+
-| id | label |
-+----+-------+
-| 1  | foo   |
-+----+-------+
+    +----+-------+
+    | id | label |
+    +----+-------+
+    | 1  | foo   |
+    +----+-------+
 
-TABLE;
+    TABLE;
 
-        expect($ct->getOutput())->equals($expected);
+        expect($ct->getOutput())->toEqual($expected);
     }
 
     public function canExecuteHelpActionOnKnownHandler(IntegrationTester $I): void
@@ -261,32 +261,32 @@ TABLE;
             [
                 'boot.php',
                 'Foo',
-                'help'
+                'help',
             ]
         );
 
         $expected =
 <<<EOT
-=========================================================================
-Command line interface to Foo task
-=========================================================================
+    =========================================================================
+    Command line interface to Foo task
+    =========================================================================
 
--------------------------------------------------------------------------
-list roles
--------------------------------------------------------------------------
+    -------------------------------------------------------------------------
+    list roles
+    -------------------------------------------------------------------------
 
-Task:
-php boot.php Foo listroles
-php boot.php Foo listroles --label=foo
+    Task:
+    php boot.php Foo listroles
+    php boot.php Foo listroles --label=foo
 
-Arguments
---label: filter on label
+    Arguments
+    --label: filter on label
 
-EOT;
+    EOT;
 
-        expect($ct->getTask())->isInstanceOf(Foo::class);
+        expect($ct->getTask())->toBeInstanceOf(Foo::class);
 
-        expect($ct->getOutput())->equals($expected);
+        expect($ct->getOutput())->toEqual($expected);
     }
 
     private function _config(): array
@@ -297,7 +297,7 @@ EOT;
                 'defaultTaskNamespace' => 'Stub\\Task',
             ],
             'middleware' => [
-                'Stub\\Middleware\\Foo'
+                'Stub\\Middleware\\Foo',
             ],
             'services' => [
                 'Stub\Provider\EventManager',
@@ -306,7 +306,7 @@ EOT;
                 'Stub\Provider\Router',
                 'Stub\Provider\ConsoleOutput',
             ],
-            'timezone' => 'Europe/Berlin'
+            'timezone' => 'Europe/Berlin',
         ];
     }
 }

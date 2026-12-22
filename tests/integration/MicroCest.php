@@ -100,12 +100,12 @@ class MicroCest
                 DIRECTORY_SEPARATOR .
                 'Handlers.php',
             'middleware' => [
-                NotFoundMiddleware::class => 'before'
+                NotFoundMiddleware::class => 'before',
             ],
             'services' => [
-                'Stub\Provider\EventManager'
+                'Stub\Provider\EventManager',
             ],
-            'timezone' => 'Europe/London'
+            'timezone' => 'Europe/London',
         ];
     }
 }

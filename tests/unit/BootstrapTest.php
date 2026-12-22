@@ -29,67 +29,57 @@ class BootstrapTest extends UnitTest
 
     public function testCanCallFactoryMethod(): void
     {
-        $this->specify(
-            'Factory method creates expected bootstrap instance',
-            function () {
-                $config = new Config($this->_config());
+        $config = new Config($this->_config());
 
-                /** @var \Phalcon\Di\DiInterface */
-                $di = (new DiFactory($config))->createDefaultCli();
+        /** @var \Phalcon\Di\DiInterface */
+        $di = (new DiFactory($config))->createDefaultCli();
 
-                $mock = Mockery::mock(
-                    BootstrapInterface::class,
-                    Bootstrap::class
-                )
-                ->makePartial();
+        $mock = Mockery::mock(
+            BootstrapInterface::class,
+            Bootstrap::class
+        )
+        ->makePartial();
 
-                $mock->allows()
-                    ->handle()
-                    ->with(DiInterface::class)
-                    ->andReturnSelf()
-                ;
+        $mock->allows()
+            ->handle()
+            ->with(DiInterface::class)
+            ->andReturnSelf()
+        ;
 
-                /** @var BootstrapInterface */
-                $result = $mock::handle($di);
+        /** @var BootstrapInterface */
+        $result = $mock::handle($di);
 
-                expect($result)->isInstanceOf(BootstrapInterface::class);
-            }
-        );
+        expect($result)->toBeInstanceOf(BootstrapInterface::class);
     }
 
     public function testCanCallHandleRequest(): void
     {
-        $this->specify(
-            'handle method returns expected response',
-            function () {
-                $config = new Config($this->_config());
+        $config = new Config($this->_config());
 
-                /** @var \Phalcon\Di\DiInterface */
-                $di = (new DiFactory($config))->createDefaultCli();
+        /** @var \Phalcon\Di\DiInterface */
+        $di = (new DiFactory($config))->createDefaultCli();
 
-                $mock = Mockery::mock(
-                    BootstrapInterface::class,
-                    'alias:MvcBootstrap'
-                )
-                ->makePartial();
+        $mock = Mockery::mock(
+            BootstrapInterface::class,
+            'alias:MvcBootstrap'
+        )
+        ->makePartial();
 
-                $mock->allows()
-                    ->handle()
-                    ->with(DiInterface::class)
-                    ->andReturnSelf()
-                ;
-                $mock->allows()
-                    ->run()
-                    ->with(Mockery::type('array'))
-                    ->andReturn(new Response('Hello world'))
-                ;
+        $mock->allows()
+            ->handle()
+            ->with(DiInterface::class)
+            ->andReturnSelf()
+        ;
+        $mock->allows()
+            ->run()
+            ->with(Mockery::type('array'))
+            ->andReturn(new Response('Hello world'))
+        ;
 
-                /** @var BootstrapInterface */
-                $result = $mock::handle($di)->run($_SERVER);
+        /** @var BootstrapInterface */
+        $result = $mock::handle($di)->run($_SERVER);
 
-                expect($result)->isInstanceOf(ResponseInterface::class);
-            }
-        );
+        expect($result)->toBeInstanceOf(ResponseInterface::class);
     }
 
     private function _config(): array
@@ -107,7 +97,7 @@ class BootstrapTest extends UnitTest
                 'defaultModule' => 'Frontend',
                 'defaultAction' => 'index',
                 'defaultController' => 'Index',
-                'defaultControllerNamespace' => 'Stub\\Module\\Frontend\\Controller'
+                'defaultControllerNamespace' => 'Stub\\Module\\Frontend\\Controller',
             ],
             'locale' => 'en_GB',
             'logPath' => dirname(__DIR__) .
@@ -122,16 +112,16 @@ class BootstrapTest extends UnitTest
                     'className' => 'Stub\\Module\\Admin\\Module',
                     'path' => TEST_STUB_DIR . 'Module/Admin/Module.php',
                     'metadata' => [
-                        'controllerNamespace' => 'Stub\\Module\\Admin\\Controller'
-                    ]
+                        'controllerNamespace' => 'Stub\\Module\\Admin\\Controller',
+                    ],
                 ],
                 'Frontend' => [
                     'className' => 'Stub\\Module\\Frontend\\Module',
                     'path' => TEST_STUB_DIR . 'Module/Frontend/Module.php',
                     'metadata' => [
-                        'controllerNamespace' => 'Stub\\Module\\Frontend\\Controller'
-                    ]
-                ]
+                        'controllerNamespace' => 'Stub\\Module\\Frontend\\Controller',
+                    ],
+                ],
             ],
             'routes' => [
                 'Frontend' => [
@@ -146,14 +136,14 @@ class BootstrapTest extends UnitTest
                 'Stub\Provider\Annotation',
                 'Stub\Provider\Dispatcher',
                 'Stub\Provider\Router',
-                'Stub\Provider\View'
+                'Stub\Provider\View',
             ],
             'timezone' => 'Europe/Berlin',
             'view' => [
                 'defaultPath' => TEST_OUTPUT_DIR . 'Module/Frontend/View/',
                 'compiledPath' => TEST_OUTPUT_DIR . 'Cache/Volt/',
                 'compiledSeparator' => '_',
-            ]
+            ],
         ];
     }
 }

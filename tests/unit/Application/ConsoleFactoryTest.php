@@ -42,89 +42,54 @@ class ConsoleFactoryTest extends UnitTest
 
     public function testFactoryCanCreateApplication()
     {
-        $this->describe(
-            'Factory can create console application',
-            function () {
-                /** @var \Phalcon\Cli\Console */
-                $result = $this->mock->createForCli();
+        /** @var \Phalcon\Cli\Console */
+        $result = $this->mock->createForCli();
 
-                $this->should(
-                    'return console application instance',
-                    function () use ($result) {
-                        expect($result)->isInstanceOf('Phalcon\\Cli\\Console');
-                    }
-                );
+        expect($result)->toBeInstanceOf('Phalcon\\Cli\\Console');
 
-                $this->should(
-                    'return cli dependency injection container instance',
-                    function () use ($result) {
-                        expect($result->getDI())->isInstanceOf(DiInterface::class);
-                    }
-                );
-            }
-        );
+        expect($result->getDI())->toBeInstanceOf(DiInterface::class);
     }
 
     public function testFactoryCanRegisterModules(): void
     {
-        $this->specify(
-            'Factory can assign modules to console application',
-            function () {
-                /** @var \Phalcon\Cli\Console */
-                $console = $this->mock->createForCli();
-                $config = new Config($this->_config());
-                /** @var array */
-                $result = $console->getModules();
+        /** @var \Phalcon\Cli\Console */
+        $console = $this->mock->createForCli();
+        $config = new Config($this->_config());
+        /** @var array */
+        $result = $console->getModules();
 
-                expect($result)->equals($config->modules->toArray());
-            }
-        );
+        expect($result)->toEqual($config->modules->toArray());
     }
 
     public function testFactoryCanRegisterEventListeners(): void
     {
-        $this->specify(
-            'Event Manager has correct number of registered listeners',
-            function () {
-                /** @var \Phalcon\Cli\Console */
-                $console = $this->mock->createForCli();
-                /** @var array */
-                $result = $console->getEventsManager()->getListeners('console');
+        /** @var \Phalcon\Cli\Console */
+        $console = $this->mock->createForCli();
+        /** @var array */
+        $result = $console->getEventsManager()->getListeners('console');
 
-                expect(count($result))
-                    ->equals($console->getDI()->getConfig()['middleware']->count());
-            }
-        );
+        expect(count($result))
+            ->toEqual($console->getDI()->getConfig()['middleware']->count());
     }
 
     public function testFactoryCanAttachMiddleware(): void
     {
-        $this->specify(
-            'Event Manager receives assigned middleware',
-            function () {
-                /** @var \Phalcon\Cli\Console */
-                $console = $this->mock->createForCli();
-                /** @var array */
-                $result = $console->getEventsManager()->getListeners('console');
+        /** @var \Phalcon\Cli\Console */
+        $console = $this->mock->createForCli();
+        /** @var array */
+        $result = $console->getEventsManager()->getListeners('console');
 
-                expect($result[0])->isInstanceOf('Stub\\Middleware\\Foo');
-            }
-        );
+        expect($result[0])->toBeInstanceOf('Stub\\Middleware\\Foo');
     }
 
     public function testFactoryCanSetDiHasConsoleDependency(): void
     {
-        $this->specify(
-            'Factory can create console service dependency',
-            function () {
-                /** @var \Phalcon\Cli\Console */
-                $console = $this->mock->createForCli();
-                /** @var array */
-                $result = $console->getDI()->get('console');
+        /** @var \Phalcon\Cli\Console */
+        $console = $this->mock->createForCli();
+        /** @var array */
+        $result = $console->getDI()->get('console');
 
-                expect($result)->isInstanceOf('Phalcon\\Cli\\Console');
-            }
-        );
+        expect($result)->toBeInstanceOf('Phalcon\\Cli\\Console');
     }
 
     /**
@@ -140,25 +105,25 @@ class ConsoleFactoryTest extends UnitTest
                 'registerNamespaces' => [
                     'Stub\\Module\\A\\Task' => TEST_STUB_DIR . 'Module/A/Task',
                     'Stub\\Module\\B\\Task' => TEST_STUB_DIR . 'Module/B/Task',
-                ]
+                ],
             ],
             'locale' => 'en_GB',
             'middleware' => [
-                'Stub\\Middleware\\Foo'
+                'Stub\\Middleware\\Foo',
             ],
             'modules' => [
                 'A' => [
                     'className' => 'Stub\\Module\\A\\Module',
-                    'path' => TEST_STUB_DIR . 'Module/A/Module.php'
+                    'path' => TEST_STUB_DIR . 'Module/A/Module.php',
                 ],
                 'B' => [
                     'className' => 'Stub\\Module\\B\\Module',
-                    'path' => TEST_STUB_DIR . 'Module/B/Module.php'
+                    'path' => TEST_STUB_DIR . 'Module/B/Module.php',
                 ],
                 'C' => [
                     'className' => 'Stub\\Module\\C\\Module',
-                    'path' => TEST_STUB_DIR . 'Module/C/Module.php'
-                ]
+                    'path' => TEST_STUB_DIR . 'Module/C/Module.php',
+                ],
             ],
             'services' => [
                 'Stub\Provider\EventManager', // load first
@@ -167,7 +132,7 @@ class ConsoleFactoryTest extends UnitTest
                 'Stub\Provider\Router',
                 'Stub\Provider\ConsoleOutput',
             ],
-            'timezone' => 'Europe/London'
+            'timezone' => 'Europe/London',
         ];
     }
 }
