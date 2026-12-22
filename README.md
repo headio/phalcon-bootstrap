@@ -2,7 +2,7 @@
 
 A flexible application bootstrap for Phalcon-based projects  
 
-[![Build Status](https://travis-ci.com/headio/phalcon-bootstrap.svg?branch=5.x)](https://travis-ci.com/headio/phalcon-bootstrap) [![Coverage Status](https://coveralls.io/repos/github/headio/phalcon-bootstrap/badge.svg?branch=5.x)](https://coveralls.io/github/headio/phalcon-bootstrap?branch=5.x)
+[![CI](https://github.com/headio/phalcon-bootstrap/actions/workflows/ci.yml/badge.svg)](https://github.com/headio/phalcon-bootstrap/actions/workflows/ci.yml)
 
 ## Description
 
@@ -54,7 +54,7 @@ To get started, let's assume the following project structure:
 ├── composer.json
 ├── .gitignore
 ├── README.md
-└── .travis.yml
+└── .github/
 ```
 
 and your PSR-4 autoload declaration is:
@@ -209,7 +209,7 @@ Let's assume the following mvc project structure:
 ├── composer.json
 ├── .gitignore
 ├── README.md
-└── .travis.yml
+└── .github/
 ```
 
 and your PSR-4 autoload declaration is:
@@ -370,7 +370,7 @@ Let's assume the following project structure:
 ├── composer.json
 ├── .gitignore
 ├── README.md
-└── .travis.yml
+└── .github/
 ```
 
 and your PSR-4 autoload declaration is:

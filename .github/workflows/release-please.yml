@@ -1,0 +1,50 @@
+name: release-please
+
+# On each push to main (that is, each merged PR) release-please opens or
+# updates the release PR, and auto-merges it once it's ready. One short job of
+# about 20 seconds, and the release PR's own CI run skips its checks (see
+# ci.yml), so a release costs about two billed minutes.
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: release-please
+  cancel-in-progress: false
+
+jobs:
+  release-please:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # Uses a PAT (RELEASE_PLEASE_TOKEN), not the default GITHUB_TOKEN:
+      # commits and PRs made with the default token don't trigger other
+      # workflows, so the release PR's required check would never report and
+      # the PR could never merge.
+      - uses: googleapis/release-please-action@v4
+        with:
+          token: ${{ secrets.RELEASE_PLEASE_TOKEN }}
+          config-file: release-please-config.json
+          manifest-file: .release-please-manifest.json
+
+      # An open release PR merges as soon as its check passes, so every
+      # feat/fix merged to main is released without anyone cutting it. The PR
+      # is looked up by its branch, because the action's `pr` output is set
+      # only when the PR was opened or changed in this run. It's also rebased
+      # onto main, because branch protection won't merge a PR that is behind
+      # main. The merge's push to main runs this workflow again, which tags the
+      # release, and Packagist picks up the tag through its webhook.
+      - name: Enable auto-merge on the release PR
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN }}
+        run: |
+          pr=$(gh pr list --repo "${{ github.repository }}" --state open \
+            --head release-please--branches--main --json number --jq '.[0].number')
+          if [ -n "$pr" ]; then
+            gh pr merge --auto --rebase "$pr" --repo "${{ github.repository }}"
+            gh pr update-branch --rebase "$pr" --repo "${{ github.repository }}" || true
+          fi
