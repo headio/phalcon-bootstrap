@@ -9,141 +9,77 @@ declare(strict_types=1);
 
 namespace Unit;
 
-use Headio\Phalcon\Bootstrap;
-use Headio\Phalcon\BootstrapInterface;
-use Headio\Phalcon\Bootstrap\Di\Factory as DiFactory;
-use Phalcon\Config\Config;
-use Phalcon\Di\Di;
-use Phalcon\Di\DiInterface;
-use Phalcon\Http\Response;
-use Phalcon\Http\ResponseInterface;
+use Headio\Phalcon\Bootstrap\Application\FactoryInterface;
+use Headio\Phalcon\Bootstrap\Bootstrap;
+use Headio\Phalcon\Bootstrap\BootstrapInterface;
 use Mockery;
 use Module\UnitTest;
+use Phalcon\Di\Di;
+use Phalcon\Di\FactoryDefault;
+use Phalcon\Http\ResponseInterface;
+use Phalcon\Mvc\Application;
+use Phalcon\Mvc\Micro;
 
+/**
+ * The real Bootstrap, with a mocked application factory: what's under test is
+ * how run() drives the application the factory makes.
+ */
 class BootstrapTest extends UnitTest
 {
     protected function _after(): void
     {
+        Mockery::close();
         Di::reset();
     }
 
-    public function testCanCallFactoryMethod(): void
+    public function testHandleReturnsABootstrap(): void
     {
-        $config = new Config($this->_config());
+        $result = Bootstrap::handle(new FactoryDefault());
 
-        /** @var \Phalcon\Di\DiInterface */
-        $di = (new DiFactory($config))->createDefaultCli();
-
-        $mock = Mockery::mock(
-            BootstrapInterface::class,
-            Bootstrap::class
-        )
-        ->makePartial();
-
-        $mock->allows()
-            ->handle()
-            ->with(DiInterface::class)
-            ->andReturnSelf()
-        ;
-
-        /** @var BootstrapInterface */
-        $result = $mock::handle($di);
-
-        expect($result)->toBeInstanceOf(BootstrapInterface::class);
+        expect($result)->toBeInstanceOf(Bootstrap::class);
     }
 
-    public function testCanCallHandleRequest(): void
+    public function testRunHandlesTheUriWithAMicroApplication(): void
     {
-        $config = new Config($this->_config());
+        $app = new Micro(new FactoryDefault());
+        $app->get('/hello', fn () => 'Hello world');
 
-        /** @var \Phalcon\Di\DiInterface */
-        $di = (new DiFactory($config))->createDefaultCli();
+        $factory = Mockery::mock(FactoryInterface::class);
+        $factory->expects()->createForMicro()->andReturn($app);
+        $factory->expects()->createForMvc()->never();
 
-        $mock = Mockery::mock(
-            BootstrapInterface::class,
-            'alias:MvcBootstrap'
-        )
-        ->makePartial();
+        $result = (new Bootstrap($factory))->run('/hello', BootstrapInterface::Micro);
 
-        $mock->allows()
-            ->handle()
-            ->with(DiInterface::class)
-            ->andReturnSelf()
-        ;
-        $mock->allows()
-            ->run()
-            ->with(Mockery::type('array'))
-            ->andReturn(new Response('Hello world'))
-        ;
-
-        /** @var BootstrapInterface */
-        $result = $mock::handle($di)->run($_SERVER);
-
-        expect($result)->toBeInstanceOf(ResponseInterface::class);
+        expect($result)->toEqual('Hello world');
     }
 
-    private function _config(): array
+    public function testRunSendsTheResponseOfAnMvcApplication(): void
     {
-        return [
-            'annotations' => [
-                'adapter' => 'Files',
-                'options' => [
-                    'annotationsDir' => TEST_OUTPUT_DIR . 'Cache/Annotation/',
-                ],
-            ],
-            'cli' => false,
-            'debug' => true,
-            'dispatcher' => [
-                'defaultModule' => 'Frontend',
-                'defaultAction' => 'index',
-                'defaultController' => 'Index',
-                'defaultControllerNamespace' => 'Stub\\Module\\Frontend\\Controller',
-            ],
-            'locale' => 'en_GB',
-            'logPath' => dirname(__DIR__) .
-                DIRECTORY_SEPARATOR . '_data' .
-                DIRECTORY_SEPARATOR . '_output' .
-                DIRECTORY_SEPARATOR . 'Var' .
-                DIRECTORY_SEPARATOR . 'Log' .
-                DIRECTORY_SEPARATOR . 'Web' .
-                DIRECTORY_SEPARATOR,
-            'modules' => [
-                'Admin' => [
-                    'className' => 'Stub\\Module\\Admin\\Module',
-                    'path' => TEST_STUB_DIR . 'Module/Admin/Module.php',
-                    'metadata' => [
-                        'controllerNamespace' => 'Stub\\Module\\Admin\\Controller',
-                    ],
-                ],
-                'Frontend' => [
-                    'className' => 'Stub\\Module\\Frontend\\Module',
-                    'path' => TEST_STUB_DIR . 'Module/Frontend/Module.php',
-                    'metadata' => [
-                        'controllerNamespace' => 'Stub\\Module\\Frontend\\Controller',
-                    ],
-                ],
-            ],
-            'routes' => [
-                'Frontend' => [
-                    'Stub\Module\Frontend\Controller\Index' => '/index',
-                ],
-                'Admin' => [
-                    'Stub\Module\Admin\Controller\Admin' => '/admin',
-                ],
-            ],
-            'services' => [
-                'Stub\Provider\EventManager',
-                'Stub\Provider\Annotation',
-                'Stub\Provider\Dispatcher',
-                'Stub\Provider\Router',
-                'Stub\Provider\View',
-            ],
-            'timezone' => 'Europe/Berlin',
-            'view' => [
-                'defaultPath' => TEST_OUTPUT_DIR . 'Module/Frontend/View/',
-                'compiledPath' => TEST_OUTPUT_DIR . 'Cache/Volt/',
-                'compiledSeparator' => '_',
-            ],
-        ];
+        $response = Mockery::mock(ResponseInterface::class);
+        $response->expects()->send()->once()->andReturnSelf();
+
+        $app = Mockery::mock(Application::class);
+        $app->expects()->handle('/admin')->andReturn($response);
+
+        $factory = Mockery::mock(FactoryInterface::class);
+        $factory->expects()->createForMvc()->andReturn($app);
+        $factory->expects()->createForMicro()->never();
+
+        $result = (new Bootstrap($factory))->run('/admin');
+
+        expect($result)->toBe($response);
+    }
+
+    public function testRunReturnsWhatAnMvcApplicationReturnsWhenItIsNoResponse(): void
+    {
+        $app = Mockery::mock(Application::class);
+        $app->expects()->handle('/admin')->andReturn(false);
+
+        $factory = Mockery::mock(FactoryInterface::class);
+        $factory->expects()->createForMvc()->andReturn($app);
+
+        $result = (new Bootstrap($factory))->run('/admin');
+
+        expect($result)->toBeFalse();
     }
 }

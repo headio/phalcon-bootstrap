@@ -9,88 +9,47 @@ declare(strict_types=1);
 
 namespace Unit\Cli;
 
+use Headio\Phalcon\Bootstrap\Application\FactoryInterface;
 use Headio\Phalcon\Bootstrap\Cli\Bootstrap;
-use Headio\Phalcon\Bootstrap\Cli\BootstrapInterface;
-use Headio\Phalcon\Bootstrap\Di\Factory as DiFactory;
-use Phalcon\Config\Config;
-use Phalcon\Di\Di;
-use Phalcon\Di\DiInterface;
-use Phalcon\Cli\Task;
-use Phalcon\Cli\TaskInterface;
 use Mockery;
 use Module\UnitTest;
+use Phalcon\Cli\Console;
+use Phalcon\Cli\Task;
+use Phalcon\Di\Di;
+use Phalcon\Di\FactoryDefault\Cli;
 
+/**
+ * The real console Bootstrap, with a mocked application factory.
+ */
 class BootstrapTest extends UnitTest
 {
     protected function _after(): void
     {
+        Mockery::close();
         Di::reset();
     }
 
-    public function testCanCallFactoryMethod(): void
+    public function testHandleReturnsABootstrap(): void
     {
-        $config = new Config($this->_config());
+        $result = Bootstrap::handle(new Cli());
 
-        /** @var \Phalcon\Di\DiInterface */
-        $di = (new DiFactory($config))->createDefaultCli();
-
-        $mock = Mockery::mock(
-            BootstrapInterface::class,
-            Bootstrap::class
-        )
-        ->makePartial();
-
-        $mock->allows()->handle()->with(DiInterface::class)->andReturnSelf();
-
-        /** @var BootstrapInterface */
-        $result = $mock::handle($di);
-
-        expect($result)->toBeInstanceOf(BootstrapInterface::class);
+        expect($result)->toBeInstanceOf(Bootstrap::class);
     }
 
-    public function testCanCallHandleConsoleRequest(): void
+    public function testRunHandlesTheCommandLineArguments(): void
     {
-        $config = new Config($this->_config());
+        $argv = ['cli.php', 'main', 'index'];
+        $task = new Task();
 
-        /** @var \Phalcon\Di\DiInterface */
-        $di = (new DiFactory($config))->createDefaultCli();
+        $console = Mockery::mock(Console::class);
+        $console->expects()->setArgument($argv)->andReturnSelf();
+        $console->expects()->handle()->andReturn($task);
 
-        $mock = Mockery::mock(
-            BootstrapInterface::class,
-            'alias:Bootstrap'
-        )
-        ->makePartial();
+        $factory = Mockery::mock(FactoryInterface::class);
+        $factory->expects()->createForCli()->andReturn($console);
 
-        $mock->allows()->handle()->with(DiInterface::class)->andReturnSelf();
-        $mock->allows()->run()->with(Mockery::type('array'))->andReturn(new Task());
+        $result = (new Bootstrap($factory))->run(['argv' => $argv]);
 
-        /** @var BootstrapInterface */
-        $result = $mock::handle($di)->run($_SERVER);
-
-        expect($result)->toBeInstanceOf(TaskInterface::class);
-    }
-    /**
-     * Return test config
-     */
-    protected function _config(): array
-    {
-        return [
-            'debug' => false,
-            'dispatcher' => [
-                'defaultTaskNamespace' => 'Stub\\Task',
-            ],
-            'locale' => 'en_GB',
-            'middleware' => [
-                'Stub\\Middleware\\Foo',
-            ],
-            'services' => [
-                'Stub\Provider\EventManager', // load first
-                'Stub\Provider\Logger',
-                'Stub\Provider\Dispatcher',
-                'Stub\Provider\Router',
-                'Stub\Provider\ConsoleOutput',
-            ],
-            'timezone' => 'Europe/London',
-        ];
+        expect($result)->toBe($task);
     }
 }
