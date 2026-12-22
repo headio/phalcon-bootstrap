@@ -45,7 +45,16 @@ jobs:
       # It's also rebased onto main, because branch protection won't merge a
       # PR that is behind main. The merge's push to main runs this workflow again, which tags the
       # release, and Packagist picks up the tag through its webhook.
+      #
+      # The repository variable RELEASE_AUTOMERGE pauses this: set to `false`
+      # (Settings > Secrets and variables > Actions > Variables, or
+      # `gh variable set RELEASE_AUTOMERGE --body false`), the release PR
+      # stays open and collects every merged change until it's merged by
+      # hand or the variable is removed. Unset or anything else, the release
+      # PR merges itself. Pause it to land several breaking changes as one
+      # major release.
       - name: Enable auto-merge on the release PR
+        if: vars.RELEASE_AUTOMERGE != 'false'
         env:
           GH_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN }}
           RUN_PR: ${{ steps.release.outputs.pr && fromJSON(steps.release.outputs.pr).number || '' }}
@@ -66,3 +75,18 @@ jobs:
             gh pr merge --auto --rebase "$pr" --repo "${{ github.repository }}" \
               || gh pr merge --rebase "$pr" --repo "${{ github.repository }}"
           fi
+
+      # Paused: also turn off auto-merge on an open release PR, which an
+      # earlier run may have enabled, or GitHub would still merge it.
+      - name: Keep the release PR open
+        if: vars.RELEASE_AUTOMERGE == 'false'
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN }}
+        run: |
+          pr=$(gh pr list --repo "${{ github.repository }}" --state open \
+            --label "autorelease: pending" --json number,headRefName \
+            --jq '[.[] | select(.headRefName | startswith("release-please--branches--main"))][0].number // empty')
+          if [ -n "$pr" ]; then
+            gh pr merge --disable-auto "$pr" --repo "${{ github.repository }}" 2>/dev/null || true
+          fi
+          echo "::notice::RELEASE_AUTOMERGE is false: release PR ${pr:-(none yet)} won't merge itself. Merge it by hand, or remove the variable, to release."
