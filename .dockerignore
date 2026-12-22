@@ -1,0 +1,4 @@
+# The image takes nothing from the repo but docker/php.ini: the code is
+# mounted at run time.
+*
+!docker/

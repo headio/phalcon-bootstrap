@@ -1,0 +1,16 @@
+# One service, php, that runs the checks against the repo mounted at /app.
+# The makefile wraps it: `make help` lists the targets.
+services:
+  php:
+    build:
+      context: .
+      target: dev
+      args:
+        PHP_VERSION: ${PHP_VERSION:-8.5}
+    image: phalcon-bootstrap:php${PHP_VERSION:-8.5}
+    volumes:
+      - .:/app
+      - composer-cache:/tmp/composer-cache
+
+volumes:
+  composer-cache:
