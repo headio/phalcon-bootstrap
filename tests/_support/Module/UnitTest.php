@@ -10,55 +10,9 @@ declare(strict_types=1);
 namespace Module;
 
 use Codeception\Test\Unit;
-use ReflectionClass;
-use ReflectionMethod;
-use ReflectionProperty;
 use UnitTester;
 
 class UnitTest extends Unit
 {
     protected UnitTester $tester;
-
-    /**
-     * Get inaccessible class property
-     */
-    protected function getClassProperty(string $class, string $name): ?ReflectionProperty
-    {
-        $rc = new ReflectionClass($class);
-
-        while (!$rc->hasProperty($name)) {
-            $rc = $rc->getParentClass();
-        }
-
-        if ($rc->hasProperty($name)) {
-            $prop = $rc->getProperty($name);
-
-            return $prop;
-        }
-
-        return null;
-    }
-
-    /**
-     * Get inaccessible class method
-     *
-     * @param object
-     * @param string
-     */
-    protected function getClassMethod($class, string $method): ?ReflectionMethod
-    {
-        $rc = new ReflectionClass($class);
-
-        while (!$rc->hasMethod($method)) {
-            $rc = $rc->getParentClass();
-        }
-
-        if ($rc->hasMethod($method)) {
-            $method = $rc->getMethod($method);
-
-            return $method;
-        }
-
-        return null;
-    }
 }
