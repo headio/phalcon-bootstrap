@@ -67,6 +67,8 @@ jobs:
           fi
           echo "Release PR: ${pr:-none}"
           if [ -n "$pr" ]; then
+            # a pause (below) leaves the release PR a draft, which can't merge
+            gh pr ready "$pr" --repo "${{ github.repository }}" 2>/dev/null || true
             gh pr update-branch --rebase "$pr" --repo "${{ github.repository }}" || true
             # GitHub won't enable auto-merge on a PR that can already merge
             # ("clean status"), and a release PR usually can: its CI skips the
@@ -76,17 +78,25 @@ jobs:
               || gh pr merge --rebase "$pr" --repo "${{ github.repository }}"
           fi
 
-      # Paused: also turn off auto-merge on an open release PR, which an
-      # earlier run may have enabled, or GitHub would still merge it.
+      # Paused: keep the release PR a draft, which GitHub won't merge, so a
+      # click can't release a major version half-done; and turn off any
+      # auto-merge an earlier run enabled. To release while paused, mark the
+      # PR ready and merge it. The PR comes from the action's output first,
+      # as above, because the label lookup can miss a PR opened this run.
       - name: Keep the release PR open
         if: vars.RELEASE_AUTOMERGE == 'false'
         env:
           GH_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN }}
+          RUN_PR: ${{ steps.release.outputs.pr && fromJSON(steps.release.outputs.pr).number || '' }}
         run: |
-          pr=$(gh pr list --repo "${{ github.repository }}" --state open \
-            --label "autorelease: pending" --json number,headRefName \
-            --jq '[.[] | select(.headRefName | startswith("release-please--branches--main"))][0].number // empty')
+          pr="$RUN_PR"
+          if [ -z "$pr" ]; then
+            pr=$(gh pr list --repo "${{ github.repository }}" --state open \
+              --label "autorelease: pending" --json number,headRefName \
+              --jq '[.[] | select(.headRefName | startswith("release-please--branches--main"))][0].number // empty')
+          fi
           if [ -n "$pr" ]; then
             gh pr merge --disable-auto "$pr" --repo "${{ github.repository }}" 2>/dev/null || true
+            gh pr ready --undo "$pr" --repo "${{ github.repository }}" 2>/dev/null || true
           fi
-          echo "::notice::RELEASE_AUTOMERGE is false: release PR ${pr:-(none yet)} won't merge itself. Merge it by hand, or remove the variable, to release."
+          echo "::notice::RELEASE_AUTOMERGE is false: release PR ${pr:-(none yet)} is kept a draft and won't merge itself. Mark it ready and merge it, or remove the variable, to release."
