@@ -636,13 +636,19 @@ try {
 }
 ```
 
-## Testing
+## Development
 
-To see the tests, run:
+The checks run in Docker, so you need neither PHP nor Phalcon on your machine.
+The `makefile` wraps a single `php` service; `make help` lists the targets.
 
 ```bash
-php vendor/bin/codecept run -f --coverage --coverage-text
+make build      # build the image (PHP 8.5 with Phalcon, APCu and pcov)
+make check      # code style, static analysis and the test suites
+make coverage   # the test suites with a coverage report
+make shell      # a shell in the container
 ```
+
+To use another PHP version, set `PHP_VERSION`, e.g. `PHP_VERSION=8.2 make build check`.
 
 ## License
 
