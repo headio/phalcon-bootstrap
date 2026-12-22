@@ -13,6 +13,7 @@ use Headio\Phalcon\Bootstrap\Exception\MissingDependencyException;
 use Phalcon\Cli\Console;
 use Phalcon\Cli\TaskInterface;
 use Closure;
+
 use function ftruncate;
 use function rewind;
 use function stream_get_contents;
@@ -21,7 +22,7 @@ final class ConsoleTester
 {
     private ?TaskInterface $task = null;
 
-    public function __construct(private Console $console)
+    public function __construct(private readonly Console $console)
     {
     }
 
@@ -32,7 +33,6 @@ final class ConsoleTester
      */
     public function setStream(Closure $closure): static
     {
-        /** @var \Phalcon\Di\DiInterface */
         $di = $this->console->getDI();
 
         if (!$di->has('consoleOutput')) {
@@ -41,7 +41,7 @@ final class ConsoleTester
             );
         }
 
-        $service = $di->getService('consoleOutput')->setDefinition($closure);
+        $di->getService('consoleOutput')->setDefinition($closure);
 
         return $this;
     }
@@ -76,7 +76,6 @@ final class ConsoleTester
      */
     public function getOutput(): string
     {
-        /** @var \Phalcon\Di\DiInterface */
         $di = $this->console->getDI();
         $stream = $di->get('consoleOutput')->getStream();
 
@@ -85,8 +84,8 @@ final class ConsoleTester
         }
 
         rewind($stream);
-        // ftruncate($this->stream, 0);
+        $contents = stream_get_contents($stream);
 
-        return stream_get_contents($stream);
+        return $contents === false ? '' : $contents;
     }
 }

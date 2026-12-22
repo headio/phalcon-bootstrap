@@ -21,13 +21,14 @@ use Phalcon\Di\FactoryDefault\Cli;
  */
 class Factory implements FactoryInterface
 {
-    public function __construct(private ConfigInterface $config)
+    public function __construct(private readonly ConfigInterface $config)
     {
     }
 
     /**
      * {@inheritDoc}
      */
+    #[\Override]
     public function createDefaultMvc(): DiInterface
     {
         $di = new FactoryDefault();
@@ -38,6 +39,7 @@ class Factory implements FactoryInterface
     /**
      * {@inheritDoc}
      */
+    #[\Override]
     public function createDefaultCli(): DiInterface
     {
         $di = new Cli();
@@ -48,10 +50,11 @@ class Factory implements FactoryInterface
     /**
      * {@inheritDoc}
      */
+    #[\Override]
     public function create(DiInterface $di): DiInterface
     {
         $config = $this->config;
-        $config->set('cli', $di instanceof Cli ?? false);
+        $config->set('cli', $di instanceof Cli);
         $di->setShared('config', $config);
 
         // Register the service provider definitions
