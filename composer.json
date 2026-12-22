@@ -15,33 +15,29 @@
     ],
     "config": {
         "optimize-autoloader": true,
-        "sort-packages": true,
-        "platform": {
-            "php": "8.0"
-        }
+        "sort-packages": true
     },
     "require": {
-        "php": ">=8.0",
+        "php": "^8.2",
         "ext-mbstring": "*",
-        "ext-phalcon": ">= 5.0.0"
+        "ext-phalcon": "^5.23"
     },
     "require-dev": {
-        "codeception/codeception": "^4.1.0",
-        "codeception/module-asserts": "^1.1",
-        "codeception/module-phalcon5": "^1.0.1",
-        "codeception/specify": "^1.4",
-        "codeception/verify": "^1.5",
-        "friendsofphp/php-cs-fixer": "*",
-        "mockery/mockery": "^1.3",
-        "phalcon/ide-stubs": "^5.0.0",
-        "symfony/console": "^5.0.0",
-        "vimeo/psalm": "^4.11"
+        "codeception/codeception": "^5.4",
+        "codeception/module-asserts": "^3.3",
+        "codeception/module-phalcon5": "^2.0.1",
+        "codeception/verify": "^3.4",
+        "friendsofphp/php-cs-fixer": "^3.95",
+        "mockery/mockery": "^1.6.15",
+        "phalcon/ide-stubs": "^5.24",
+        "symfony/console": "^7.4 || ^8.0",
+        "vimeo/psalm": "^6.21"
     },
     "scripts": {
         "lint": "php-cs-fixer fix --diff --dry-run",
         "fix": "php-cs-fixer fix",
-        "test": "vendor/bin/codecept clean; vendor/bin/codecept build; vendor/bin/codecept run -f",
-        "psalm": "vendor/bin/psalm src --no-cache"
+        "test": "codecept clean && codecept build && codecept run -f",
+        "psalm": "psalm --no-cache"
     },
     "autoload": {
         "psr-4": {
@@ -55,7 +51,5 @@
             "Stub\\": "tests/_data/_stub/",
             "Module\\": "tests/_support/Module/"
         }
-    },
-    "minimum-stability": "dev",
-    "prefer-stable": true
+    }
 }

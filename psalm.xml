@@ -1,8 +1,9 @@
 <?xml version="1.0"?>
 <psalm
     errorLevel="2"
+    phpVersion="8.2"
+    findUnusedCode="false"
     name="Headio phalcon bootstrap"
-    allowStringToStandInForClass="true"
     resolveFromConfigFile="true"
     usePhpDocPropertiesWithoutMagicCall="true"
     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
@@ -22,6 +23,10 @@
         <file name="tests/_bootstrap.php"/>
     </stubs>
     <issueHandlers>
+        <!-- a library's classes are extended by its users, not in this repo
+             (Bootstrap::handle() even builds `new static`): final would be a
+             breaking change -->
+        <ClassMustBeFinal errorLevel="suppress" />
         <!-- multiple Phalcon method signature interface mismatches -->
         <MethodSignatureMismatch errorLevel="info" />
         <!-- multiple Phalcon missing interface methods -->
