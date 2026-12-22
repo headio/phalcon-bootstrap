@@ -10,87 +10,92 @@ declare(strict_types=1);
 namespace Unit\Di;
 
 use Headio\Phalcon\Bootstrap\Di\Factory;
-use Headio\Phalcon\Bootstrap\Di\FactoryInterface;
+use Headio\Phalcon\Bootstrap\Exception\MissingDependencyException;
+use Headio\Phalcon\Bootstrap\Exception\RuntimeException;
 use Phalcon\Annotations\Adapter\Memory;
 use Phalcon\Annotations\Adapter\Apcu;
 use Phalcon\Config\Config;
 use Phalcon\Di\Di;
-use Phalcon\Di\DiInterface;
 use Phalcon\Di\FactoryDefault;
 use Phalcon\Di\FactoryDefault\Cli;
 use Phalcon\Encryption\Crypt;
 use Phalcon\Encryption\Security;
-use Mockery;
 use Module\UnitTest;
 
 class FactoryTest extends UnitTest
 {
-    private $mock;
-
-    protected function _before()
+    protected function _after(): void
     {
-        $config = new Config($this->_config());
-        $this->mock = Mockery::mock(
-            Factory::class,
-            FactoryInterface::class,
-            [$config]
-        )
-        ->makePartial();
-
-        $this->mock->allows()->createDefaultMvc()->andReturn(new FactoryDefault());
-        $this->mock->allows()->createDefaultCli()->andReturn(new Cli());
-        $this->mock->allows()->create()->with(new Di())->andReturn(new Di());
+        Di::reset();
     }
 
     public function testFactoryCanCreateDiForCliContext(): void
     {
-        expect($this->mock->createDefaultCli())->toBeInstanceOf(Cli::class);
+        $result = (new Factory(new Config($this->_config())))->createDefaultCli();
+
+        expect($result)->toBeInstanceOf(Cli::class);
     }
 
     public function testFactoryCanCreateDiForMvcContext(): void
     {
-        expect($this->mock->createDefaultMvc())->toBeInstanceOf(FactoryDefault::class);
+        $result = (new Factory(new Config($this->_config())))->createDefaultMvc();
+
+        expect($result)->toBeInstanceOf(FactoryDefault::class);
     }
 
-    public function testFactoryCanCreateDiForNamedContext(): void
+    public function testFactoryConfiguresTheContainerItIsGiven(): void
     {
-        expect($this->mock->create(new Di()))->toBeInstanceOf(DiInterface::class);
+        $di = new Di();
+
+        $result = (new Factory(new Config($this->_config())))->create($di);
+
+        expect($result)->toBe($di);
     }
 
     public function testFactoryCanConfigureDiContainer(): void
     {
-        $result = $this->mock->create(new Di());
+        $result = (new Factory(new Config($this->_config())))->create(new Di());
 
         expect($result->get('config'))->toBeInstanceOf(Config::class);
-
-        $config = $result->get('config');
-        expect($config->get('locale'))->toEqual('en_GB');
-
-        expect($result->has('crypt'))->toEqual(true);
-
-        expect($result->has('security'))->toEqual(true);
-
+        expect($result->get('config')->get('locale'))->toEqual('en_GB');
+        expect($result->has('crypt'))->toBeTrue();
+        expect($result->has('security'))->toBeTrue();
         expect($result->get('annotations'))->toBeInstanceOf(Apcu::class);
 
-        $config = (new Config($this->_config()))
-            ->merge(
-                new Config(
-                    [
-                        'debug' => true,
-                    ]
-                )
-            );
-        $mock = Mockery::mock(Factory::class, [$config])->makePartial();
-        $result = $mock->create(new Di());
+        $config = (new Config($this->_config()))->merge(new Config(['debug' => true]));
+        $result = (new Factory($config))->create(new Di());
 
         expect($result->get('annotations'))->toBeInstanceOf(Memory::class);
     }
 
     public function testFactoryIsCliAware(): void
     {
-        $result = $this->mock->create(new Cli())->getConfig()['cli'];
+        $factory = new Factory(new Config($this->_config()));
 
-        expect($result)->toBeTrue();
+        expect($factory->create(new Cli())->getShared('config')->get('cli'))->toBeTrue();
+        expect($factory->create(new FactoryDefault())->getShared('config')->get('cli'))->toBeFalse();
+    }
+
+    public function testFactoryRejectsAnUnknownServiceProvider(): void
+    {
+        $config = new Config($this->_config());
+        $config->set('services', [...$config->get('services')->toArray(), 'Stub\\Provider\\DoesNotExist']);
+
+        $this->expectException(MissingDependencyException::class);
+        $this->expectExceptionMessage('Stub\\Provider\\DoesNotExist');
+
+        (new Factory($config))->create(new Di());
+    }
+
+    public function testFactoryRejectsAServiceThatIsNoServiceProvider(): void
+    {
+        $config = new Config($this->_config());
+        $config->set('services', [...$config->get('services')->toArray(), \stdClass::class]);
+
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('stdClass');
+
+        (new Factory($config))->create(new Di());
     }
 
     /**

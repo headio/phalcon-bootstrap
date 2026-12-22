@@ -12,6 +12,7 @@ namespace Unit\Application;
 use Headio\Phalcon\Bootstrap\Application\Factory;
 use Headio\Phalcon\Bootstrap\Application\FactoryInterface;
 use Headio\Phalcon\Bootstrap\Di\Factory as DiFactory;
+use Headio\Phalcon\Bootstrap\Exception\MissingDependencyException;
 use Phalcon\Config\Config;
 use Phalcon\Di\DiInterface;
 use Mockery;
@@ -36,8 +37,9 @@ class ConsoleFactoryTest extends UnitTest
         ->makePartial();
     }
 
-    protected function _after()
+    protected function _after(): void
     {
+        \Phalcon\Di\Di::reset();
     }
 
     public function testFactoryCanCreateApplication()
@@ -90,6 +92,18 @@ class ConsoleFactoryTest extends UnitTest
         $result = $console->getDI()->get('console');
 
         expect($result)->toBeInstanceOf('Phalcon\\Cli\\Console');
+    }
+
+    public function testFactoryRejectsAnUnknownMiddleware(): void
+    {
+        $config = new Config($this->_config());
+        $config->set('middleware', ['Stub\\Middleware\\DoesNotExist']);
+        $di = (new DiFactory($config))->createDefaultCli();
+
+        $this->expectException(MissingDependencyException::class);
+        $this->expectExceptionMessage('Stub\\Middleware\\DoesNotExist');
+
+        (new Factory($di))->createForCli();
     }
 
     /**

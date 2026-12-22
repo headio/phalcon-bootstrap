@@ -16,6 +16,9 @@ interface FactoryInterface
     /**
      * Return an instance of a dependency injection container,
      * automatically registering service dependency definitions.
+     *
+     * @throws \Headio\Phalcon\Bootstrap\Exception\MissingDependencyException if a service provider class doesn't exist
+     * @throws \Headio\Phalcon\Bootstrap\Exception\RuntimeException if a service isn't a ServiceProviderInterface
      */
     public function create(DiInterface $di): DiInterface;
 

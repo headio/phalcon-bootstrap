@@ -16,9 +16,11 @@ use Phalcon\Mvc\Micro;
 interface FactoryInterface
 {
     /**
-     * Bootstrap a console application, encapsulation
+     * Bootstrap a console application, encapsulating
      * module registration, event management and
      * middleware logic assignment.
+     *
+     * @throws \Headio\Phalcon\Bootstrap\Exception\MissingDependencyException if a middleware class doesn't exist
      */
     public function createForCli(): Console;
 
@@ -26,6 +28,10 @@ interface FactoryInterface
      * Bootstrap an api or micro service, encapsulating
      * handler registration, event management and middleware
      * logic assignment.
+     *
+     * @throws \Headio\Phalcon\Bootstrap\Exception\OutOfBoundsException if handlerPath is no file, or a
+     *   middleware names an event other than before, afterBinding, after or finish
+     * @throws \Headio\Phalcon\Bootstrap\Exception\MissingDependencyException if a middleware class doesn't exist
      */
     public function createForMicro(): Micro;
 
@@ -33,6 +39,8 @@ interface FactoryInterface
      * Bootstrap an application following the mvc pattern,
      * encapsulating module registration, event management
      * and middleware logic assignment.
+     *
+     * @throws \Headio\Phalcon\Bootstrap\Exception\MissingDependencyException if a middleware class doesn't exist
      */
     public function createForMvc(): Application;
 }
