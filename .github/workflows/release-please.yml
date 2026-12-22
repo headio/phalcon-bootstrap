@@ -25,7 +25,8 @@ jobs:
       # commits and PRs made with the default token don't trigger other
       # workflows, so the release PR's required check would never report and
       # the PR could never merge.
-      - uses: googleapis/release-please-action@v4
+      - id: release
+        uses: googleapis/release-please-action@v4
         with:
           token: ${{ secrets.RELEASE_PLEASE_TOKEN }}
           config-file: release-please-config.json
@@ -33,20 +34,29 @@ jobs:
 
       # An open release PR merges as soon as its check passes, so every
       # feat/fix merged to main is released without anyone cutting it. The PR
-      # is looked up by release-please's `autorelease: pending` label, because
-      # the action's `pr` output is set only when the PR was opened or changed
-      # in this run, and the branch name carries the package name
+      # comes from the action's `pr` output when this run opened or changed
+      # it. Otherwise (a release PR left from an earlier run) it's looked up by
+      # release-please's `autorelease: pending` label and its branch, whose
+      # name carries the package name
       # (release-please--branches--main--components--headio/phalcon-bootstrap).
+      # The output comes first because GitHub's PR list can lag a label added
+      # a moment ago: in headio/phalcon-service-layer the lookup alone missed
+      # a release PR opened and labelled under a second before it ran.
       # It's also rebased onto main, because branch protection won't merge a
       # PR that is behind main. The merge's push to main runs this workflow again, which tags the
       # release, and Packagist picks up the tag through its webhook.
       - name: Enable auto-merge on the release PR
         env:
           GH_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN }}
+          RUN_PR: ${{ steps.release.outputs.pr && fromJSON(steps.release.outputs.pr).number || '' }}
         run: |
-          pr=$(gh pr list --repo "${{ github.repository }}" --state open \
-            --label "autorelease: pending" --json number,headRefName \
-            --jq '[.[] | select(.headRefName | startswith("release-please--branches--main"))][0].number // empty')
+          pr="$RUN_PR"
+          if [ -z "$pr" ]; then
+            pr=$(gh pr list --repo "${{ github.repository }}" --state open \
+              --label "autorelease: pending" --json number,headRefName \
+              --jq '[.[] | select(.headRefName | startswith("release-please--branches--main"))][0].number // empty')
+          fi
+          echo "Release PR: ${pr:-none}"
           if [ -n "$pr" ]; then
             gh pr update-branch --rebase "$pr" --repo "${{ github.repository }}" || true
             # GitHub won't enable auto-merge on a PR that can already merge
