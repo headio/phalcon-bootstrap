@@ -34,7 +34,12 @@ the host.
   `test` (Codeception, unit and integration suites).
 - `make coverage`, `make fix`, `make shell`, `make install`, `make update`.
 - Test on another PHP with `PHP_VERSION=8.2 make build check`. Each version
-  has its own image, so switching back costs nothing.
+  has its own image and its own lock, `composer.lock.php<version>` (not
+  committed): `make install` copies it to `composer.lock` and syncs `vendor/`
+  to it, so switching versions needs no manual step. `make update` refreshes
+  only the current version's lock.
+- `vendor/` stays on the host (the bind mount) so the editor sees it,
+  `phalcon/ide-stubs` above all.
 
 A change is done when `make check` passes on 8.2 (the oldest PHP supported)
 and on the default.
