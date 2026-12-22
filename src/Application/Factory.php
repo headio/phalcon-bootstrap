@@ -14,6 +14,7 @@ use Phalcon\Cli\Console;
 use Phalcon\Mvc\Application;
 use Phalcon\Mvc\Micro;
 use Phalcon\Di\DiInterface;
+
 use function is_iterable;
 
 /**
@@ -24,13 +25,14 @@ use function is_iterable;
  */
 class Factory implements FactoryInterface
 {
-    public function __construct(private DiInterface $di)
+    public function __construct(private readonly DiInterface $di)
     {
     }
 
     /**
      * {@inheritDoc}
      */
+    #[\Override]
     public function createForCli(): Console
     {
         $di = $this->di;
@@ -59,6 +61,7 @@ class Factory implements FactoryInterface
     /**
      * {@inheritDoc}
      */
+    #[\Override]
     public function createForMicro(): Micro
     {
         $di = $this->di;
@@ -85,7 +88,7 @@ class Factory implements FactoryInterface
                 $priority = $eventManager::DEFAULT_PRIORITY;
 
                 if (is_array($event)) {
-                    list($event, $priority) = $event;
+                    [$event, $priority] = $event;
                 }
 
                 $eventManager->attach('micro', $instance, $priority);
@@ -101,12 +104,13 @@ class Factory implements FactoryInterface
     /**
      * {@inheritDoc}
      */
+    #[\Override]
     public function createForMvc(): Application
     {
         $di = $this->di;
         $app = new Application($di);
         $config = $di->get('config');
-        $app->useImplicitView($config->has('view') ?? false);
+        $app->useImplicitView($config->has('view'));
 
         if ($config->has('modules')) {
             $app->registerModules($config->get('modules')?->toArray() ?? []);

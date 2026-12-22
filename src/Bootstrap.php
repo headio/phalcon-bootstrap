@@ -16,13 +16,14 @@ use Phalcon\Http\ResponseInterface;
 
 class Bootstrap implements BootstrapInterface
 {
-    final public function __construct(private FactoryInterface $factory)
+    final public function __construct(private readonly FactoryInterface $factory)
     {
     }
 
     /**
      * {@inheritDoc}
      */
+    #[\Override]
     public static function handle(DiInterface $di): BootstrapInterface
     {
         $factory = new Factory($di);
@@ -33,6 +34,7 @@ class Bootstrap implements BootstrapInterface
     /**
      * {@inheritDoc}
      */
+    #[\Override]
     public function run(string $uri, ?int $context = null): mixed
     {
         if ($context === Bootstrap::Micro) {
