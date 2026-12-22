@@ -19,8 +19,9 @@ Phalcon application from one config array:
   response.
 - `Cli\Console\ConsoleTester` helps test console tasks.
 
-It targets PHP 8.2+ and Phalcon ^5.24 (the modernization is in progress: see
-the roadmap in the open PRs).
+It requires PHP 8.2+ and Phalcon ^5.23. The Docker image builds the newest
+Phalcon (5.24.1); CI tests PHP 8.2 and 8.5, where the 8.5 runner only has a
+prebuilt 5.23, which is why the floor is 5.23 and not 5.24.
 
 ## Running the checks
 
@@ -44,6 +45,21 @@ the host.
 A change is done when `make check` passes on 8.2 (the oldest PHP supported)
 and on the default.
 
+## CI
+
+`.github/workflows/ci.yml` is one job, `checks`, built to spend as few Actions
+minutes as possible (the account's minutes are scarce). Keep it that way:
+
+- It runs on pull requests only (and by hand), never on push to `main`: a
+  rebase merge puts the tested tree on `main`.
+- One runner tests PHP 8.2 (style, Psalm, tests) and then 8.5 (tests), one
+  after the other. Don't turn it into a matrix: each job is billed rounded up
+  to a minute.
+- Phalcon comes prebuilt from `setup-php` (`phalcon5`), never compiled in CI.
+- Docs-only and release-please PRs skip the PHP steps but still report
+  `checks`, which branch protection requires. Skip work in steps, never with
+  a job-level `if:` or a `paths` filter, or the required check never reports.
+
 ## Code rules
 
 - `declare(strict_types=1);` and the MIT header in every PHP file; PSR-12 as
@@ -55,6 +71,12 @@ and on the default.
   `ExceptionInterface`), not bare `\Exception` or `\RuntimeException`.
 - A bug fix comes with a test that fails without it. Test fixtures (stub
   modules, providers, tasks, middleware) live in `tests/_data/_stub/`.
+- Tests are plain PHPUnit methods (Codeception 5 `Unit` tests and Cests), with
+  Verify 3's `expect($x)->toBeInstanceOf(…)` / `->toEqual(…)` or PHPUnit's
+  asserts. No Specify: it's unmaintained and breaks on PHP 8.4+.
+- Phalcon's CLI dispatcher passes a command's options (`--label=foo`) to the
+  task action as named arguments, so a task action that may receive options
+  takes `mixed ...$options` (see `tests/_data/_stub/Task/Foo.php`).
 - Keep the README's examples in step with the code: they are the library's
   documentation.
 
