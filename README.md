@@ -11,8 +11,8 @@ A simple factory instantiates the dependency injection container, encapsulating 
 
 ## Dependencies
 
-* PHP >=8.0
-* Phalcon >=5.0.0
+* PHP 8.2 or later
+* Phalcon 5.23 or later
 
 See composer.json for more details  
 
@@ -467,6 +467,18 @@ require_once __DIR__ . '/vendor/autoload.php';
     // Run the application
     return Bootstrap::handle($di)->run($_SERVER);
 })();
+```
+
+### Console options and task actions
+
+Phalcon's CLI dispatcher passes the options of a command (`--label=foo`) to the task action as named arguments. An action called with options must therefore accept them, either as parameters of the same name or with a variadic, or PHP fails with `Unknown named parameter`:
+
+```php
+public function createAction(mixed ...$options): int
+{
+    $label = $this->dispatcher->getOptions()['label'] ?? null;
+    // ...
+}
 ```
 
 ## DI container factory
