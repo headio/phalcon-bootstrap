@@ -1,6 +1,8 @@
 # dev
 vendor/
 composer.lock
+# one per PHP version, see the makefile
+composer.lock.php*
 *.lock
 *-lock.json
 *.env

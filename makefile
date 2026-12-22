@@ -8,17 +8,26 @@ export PHP_VERSION
 
 RUN = docker compose run --rm php
 
+# One lock per PHP version: the dependencies resolve differently on 8.2 and
+# 8.5, and composer.lock isn't committed (this is a library). Composer only
+# reads composer.lock, so the version's lock is copied in before each run and
+# back after it. install starts from that version's lock (resolving one if
+# there's none yet), which also brings vendor/ in step with the version.
+LOCK = composer.lock.php$(PHP_VERSION)
+COMPOSER_FLAGS = --no-interaction --no-progress
+
 help: ## help information about make commands
 	@grep -E '^[a-z.A-Z0-9_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-12s\033[0m %s\n", $$1, $$2}'
 
 build: ## builds the php image for PHP_VERSION (default 8.5)
 	@docker compose build php
 
-install: ## installs the Composer dependencies
-	@$(RUN) composer install --no-interaction --no-progress
+install: ## installs the Composer dependencies from PHP_VERSION's lock (resolves one if missing)
+	@$(RUN) sh -c 'if [ -f $(LOCK) ]; then cp $(LOCK) composer.lock && composer install $(COMPOSER_FLAGS); \
+		else rm -f composer.lock && composer update $(COMPOSER_FLAGS); fi && cp composer.lock $(LOCK)'
 
-update: ## updates the Composer dependencies
-	@$(RUN) composer update --no-interaction --no-progress
+update: ## updates the Composer dependencies and PHP_VERSION's lock
+	@$(RUN) sh -c 'rm -f composer.lock && composer update $(COMPOSER_FLAGS) && cp composer.lock $(LOCK)'
 
 shell: ## opens a shell in the php container
 	@$(RUN) bash
