@@ -7,7 +7,7 @@
 
 * report bad middleware, events, handler paths and providers clearly ([ddcf4e8](https://github.com/headio/phalcon-bootstrap/commit/ddcf4e8b7d1a1e403fa34cf7b9edd658dbe8784c))
 
-## [5.0.0](https://github.com/headio/phalcon-bootstrap/compare/v4.1.0...v5.0.0) (2026-12-22)
+## [5.0.0](https://github.com/headio/phalcon-bootstrap/compare/v3.1.0...v5.0.0) (2026-12-22)
 
 
 ### ⚠ BREAKING CHANGES

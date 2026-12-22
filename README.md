@@ -2,7 +2,7 @@
 
 A flexible application bootstrap for Phalcon-based projects  
 
-[![CI](https://github.com/headio/phalcon-bootstrap/actions/workflows/ci.yml/badge.svg)](https://github.com/headio/phalcon-bootstrap/actions/workflows/ci.yml)
+[![CI](https://github.com/headio/phalcon-bootstrap/actions/workflows/ci.yml/badge.svg)](https://github.com/headio/phalcon-bootstrap/actions/workflows/ci.yml) [![Packagist](https://img.shields.io/packagist/v/headio/phalcon-bootstrap)](https://packagist.org/packages/headio/phalcon-bootstrap)
 
 ## Description
 
@@ -23,8 +23,19 @@ See composer.json for more details
 Open a terminal window and run:
 
 ```bash
-composer require headio/phalcon-bootstrap
+composer require headio/phalcon-bootstrap:^5.0
 ```
+
+### Versions
+
+Releases follow [semantic versioning](https://semver.org) and are listed in the [changelog](CHANGELOG.md).
+
+| Version | PHP | Phalcon |
+|---|---|---|
+| 5.x | 8.2 or later | 5.23 or later |
+| 3.x | see its tag | see its tag |
+
+The development branches `5.x`, `5.0`, `4.x`, `4.1`, `3.x` and `3.4` no longer exist, so Composer constraints such as `5.x-dev` or `4.x-dev` no longer resolve. Use `^5.0` instead, or `dev-main` for the latest unreleased code.
 
 ## Usage
 
@@ -94,7 +105,7 @@ return [
         'Foo\Service\EventManager',
         'Foo\Service\Logger',
     ],
-    'timezone' => 'Europe\London'
+    'timezone' => 'Europe/London'
 ];
 ```
 
@@ -113,6 +124,17 @@ $handler->setPrefix('/');
 $handler->get('/', 'indexAction', 'apiIndex');
 $app->mount($handler);
 ```
+
+The **middleware** declaration maps each middleware class to the `Phalcon\Mvc\Micro` method it's attached with: `before`, `afterBinding`, `after` or `finish` (matched case-insensitively). To set its priority in the events manager too, give the method and the priority as a pair:
+
+```php
+'middleware' => [
+    NotFoundMiddleware::class => 'before',
+    CacheMiddleware::class => ['after', 10],
+],
+```
+
+A middleware class that doesn't exist throws `Headio\Phalcon\Bootstrap\Exception\MissingDependencyException`, and any other method name throws `OutOfBoundsException`, as does a **handlerPath** that isn't a file.
 
 Now, create an index file inside the **public** directory and copy-&-paste the following:
 
@@ -274,7 +296,7 @@ return [
         'Foo\Service\Router',
         'Foo\Service\View'
     ],
-    'timezone' => 'Europe\London',
+    'timezone' => 'Europe/London',
     'useI18n' => true,
     'view' => [
         'defaultPath' => dirname(__DIR__) . '/Module/Admin/View/',
@@ -410,7 +432,7 @@ return [
         'Foo\Service\Logger',
         'Foo\Service\ConsoleOutput',
     ],
-    'timezone' => 'Europe\London'
+    'timezone' => 'Europe/London'
 ];
 ```
 
@@ -501,15 +523,16 @@ Naturally, you can override the factory default services by simply defining a se
 
 ```php
 <?php
-namespace Foo\Config
+namespace Foo\Config;
 
 return [
     'services' => [
-        'Foo\Service\Router'
-    ]
-]
-
+        'Foo\Service\Router',
+    ],
+];
 ```
+
+Each entry is the class name of a service provider implementing **Phalcon\Di\ServiceProviderInterface**. A class that doesn't exist throws `Headio\Phalcon\Bootstrap\Exception\MissingDependencyException`, and one that isn't a service provider throws `Headio\Phalcon\Bootstrap\Exception\RuntimeException`.
 
 Then create the respective service provider and modify its behaviour:
 
@@ -585,7 +608,7 @@ class Router implements ServiceProviderInterface
 For complete control over the registration of service dependencies, or more generally, the services available in the container, you have two options: firstly, you can use Phalcon's base DI container, which is an empty container; or you can create your own DI container by implementing Phalcon's **Phalcon\Di\DiInterface**. See the following for an example:
 
 ```php
-use Phalcon\Di;
+use Phalcon\Di\Di;
 use Foo\Bar\MyDi;
 
 $config = new Config(
