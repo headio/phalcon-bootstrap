@@ -33,17 +33,20 @@ jobs:
 
       # An open release PR merges as soon as its check passes, so every
       # feat/fix merged to main is released without anyone cutting it. The PR
-      # is looked up by its branch, because the action's `pr` output is set
-      # only when the PR was opened or changed in this run. It's also rebased
-      # onto main, because branch protection won't merge a PR that is behind
-      # main. The merge's push to main runs this workflow again, which tags the
+      # is looked up by release-please's `autorelease: pending` label, because
+      # the action's `pr` output is set only when the PR was opened or changed
+      # in this run, and the branch name carries the package name
+      # (release-please--branches--main--components--headio/phalcon-bootstrap).
+      # It's also rebased onto main, because branch protection won't merge a
+      # PR that is behind main. The merge's push to main runs this workflow again, which tags the
       # release, and Packagist picks up the tag through its webhook.
       - name: Enable auto-merge on the release PR
         env:
           GH_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN }}
         run: |
           pr=$(gh pr list --repo "${{ github.repository }}" --state open \
-            --head release-please--branches--main --json number --jq '.[0].number')
+            --label "autorelease: pending" --json number,headRefName \
+            --jq '[.[] | select(.headRefName | startswith("release-please--branches--main"))][0].number // empty')
           if [ -n "$pr" ]; then
             gh pr merge --auto --rebase "$pr" --repo "${{ github.repository }}"
             gh pr update-branch --rebase "$pr" --repo "${{ github.repository }}" || true
