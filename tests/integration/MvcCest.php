@@ -108,7 +108,7 @@ class MvcCest
                 'defaultModule' => 'Frontend',
                 'defaultAction' => 'index',
                 'defaultController' => 'Index',
-                'defaultControllerNamespace' => 'Stub\\Module\\Frontend\\Controller'
+                'defaultControllerNamespace' => 'Stub\\Module\\Frontend\\Controller',
             ],
             'locale' => 'en_GB',
             'logPath' => dirname(__DIR__) .
@@ -123,16 +123,16 @@ class MvcCest
                     'className' => 'Stub\\Module\\Admin\\Module',
                     'path' => TEST_STUB_DIR . 'Module/Admin/Module.php',
                     'metadata' => [
-                        'controllerNamespace' => 'Stub\\Module\\Admin\\Controller'
-                    ]
+                        'controllerNamespace' => 'Stub\\Module\\Admin\\Controller',
+                    ],
                 ],
                 'Frontend' => [
                     'className' => 'Stub\\Module\\Frontend\\Module',
                     'path' => TEST_STUB_DIR . 'Module/Frontend/Module.php',
                     'metadata' => [
-                        'controllerNamespace' => 'Stub\\Module\\Frontend\\Controller'
-                    ]
-                ]
+                        'controllerNamespace' => 'Stub\\Module\\Frontend\\Controller',
+                    ],
+                ],
             ],
             'routes' => [
                 'Frontend' => [
@@ -147,14 +147,14 @@ class MvcCest
                 'Stub\Provider\Annotation',
                 'Stub\Provider\Dispatcher',
                 'Stub\Provider\Router',
-                'Stub\Provider\View'
+                'Stub\Provider\View',
             ],
             'timezone' => 'Europe/Berlin',
             'view' => [
                 'defaultPath' => TEST_OUTPUT_DIR . 'Module/Frontend/View/',
                 'compiledPath' => TEST_OUTPUT_DIR . 'Cache/Volt/',
                 'compiledSeparator' => '_',
-            ]
+            ],
         ];
     }
 }

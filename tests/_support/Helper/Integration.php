@@ -17,7 +17,6 @@ use Headio\Phalcon\Bootstrap\Di\Factory as DiFactory;
 use Phalcon\Config\Config;
 use Phalcon\Cli\Console;
 use Symfony\Component\Console\Output\StreamOutput;
-use Codeception\Util\Debug;
 
 class Integration extends \Codeception\Module
 {
@@ -55,14 +54,6 @@ class Integration extends \Codeception\Module
     }
 
     /**
-     * {@inheritDoc}
-     */
-    public function debug($mixed)
-    {
-        return Debug::debug($mixed);
-    }
-
-    /**
      * Return an instance of the console tester
      */
     public function getConsoleTester(Console $console): ConsoleTester
@@ -84,7 +75,7 @@ class Integration extends \Codeception\Module
      */
     public function getApplication()
     {
-        return $this->getModule('Phalcon')->getApplication();
+        return $this->getModule('Phalcon5')->getApplication();
     }
 
     /**
@@ -92,6 +83,6 @@ class Integration extends \Codeception\Module
      */
     public function sendRequest(string $method, string $uri, ?array $params)
     {
-        return $this->getModule('Phalcon')->_request($method, $uri, $params ?? []);
+        return $this->getModule('Phalcon5')->_request($method, $uri, $params ?? []);
     }
 }

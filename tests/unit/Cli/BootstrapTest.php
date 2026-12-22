@@ -29,55 +29,45 @@ class BootstrapTest extends UnitTest
 
     public function testCanCallFactoryMethod(): void
     {
-        $this->specify(
-            'Factory method creates expected bootstrap instance',
-            function () {
-                $config = new Config($this->_config());
+        $config = new Config($this->_config());
 
-                /** @var \Phalcon\Di\DiInterface */
-                $di = (new DiFactory($config))->createDefaultCli();
+        /** @var \Phalcon\Di\DiInterface */
+        $di = (new DiFactory($config))->createDefaultCli();
 
-                $mock = Mockery::mock(
-                    BootstrapInterface::class,
-                    Bootstrap::class
-                )
-                ->makePartial();
+        $mock = Mockery::mock(
+            BootstrapInterface::class,
+            Bootstrap::class
+        )
+        ->makePartial();
 
-                $mock->allows()->handle()->with(DiInterface::class)->andReturnSelf();
+        $mock->allows()->handle()->with(DiInterface::class)->andReturnSelf();
 
-                /** @var BootstrapInterface */
-                $result = $mock::handle($di);
+        /** @var BootstrapInterface */
+        $result = $mock::handle($di);
 
-                expect($result)->isInstanceOf(BootstrapInterface::class);
-            }
-        );
+        expect($result)->toBeInstanceOf(BootstrapInterface::class);
     }
 
     public function testCanCallHandleConsoleRequest(): void
     {
-        $this->specify(
-            'handle method returns expected response',
-            function () {
-                $config = new Config($this->_config());
+        $config = new Config($this->_config());
 
-                /** @var \Phalcon\Di\DiInterface */
-                $di = (new DiFactory($config))->createDefaultCli();
+        /** @var \Phalcon\Di\DiInterface */
+        $di = (new DiFactory($config))->createDefaultCli();
 
-                $mock = Mockery::mock(
-                    BootstrapInterface::class,
-                    'alias:Bootstrap'
-                )
-                ->makePartial();
+        $mock = Mockery::mock(
+            BootstrapInterface::class,
+            'alias:Bootstrap'
+        )
+        ->makePartial();
 
-                $mock->allows()->handle()->with(DiInterface::class)->andReturnSelf();
-                $mock->allows()->run()->with(Mockery::type('array'))->andReturn(new Task());
+        $mock->allows()->handle()->with(DiInterface::class)->andReturnSelf();
+        $mock->allows()->run()->with(Mockery::type('array'))->andReturn(new Task());
 
-                /** @var BootstrapInterface */
-                $result = $mock::handle($di)->run($_SERVER);
+        /** @var BootstrapInterface */
+        $result = $mock::handle($di)->run($_SERVER);
 
-                expect($result)->isInstanceOf(TaskInterface::class);
-            }
-        );
+        expect($result)->toBeInstanceOf(TaskInterface::class);
     }
     /**
      * Return test config
@@ -91,7 +81,7 @@ class BootstrapTest extends UnitTest
             ],
             'locale' => 'en_GB',
             'middleware' => [
-                'Stub\\Middleware\\Foo'
+                'Stub\\Middleware\\Foo',
             ],
             'services' => [
                 'Stub\Provider\EventManager', // load first
@@ -100,7 +90,7 @@ class BootstrapTest extends UnitTest
                 'Stub\Provider\Router',
                 'Stub\Provider\ConsoleOutput',
             ],
-            'timezone' => 'Europe/London'
+            'timezone' => 'Europe/London',
         ];
     }
 }

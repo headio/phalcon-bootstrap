@@ -47,7 +47,13 @@ class Foo extends BaseTask
         return 0;
     }
 
-    public function listAction(): int
+    /*
+     * Phalcon's CLI dispatcher passes the options (--label=foo) to the action
+     * as named arguments, so an action called with options must accept them:
+     * the variadic takes any option it doesn't name, and the action still
+     * reads them with $this->dispatcher->getOptions().
+     */
+    public function listAction(mixed ...$options): int
     {
         $columns = ['id', 'label'];
         $this->table->setHeaders($columns);
@@ -60,7 +66,7 @@ class Foo extends BaseTask
         return 0;
     }
 
-    public function createAction(): int
+    public function createAction(mixed ...$options): int
     {
         if (!(isset($this->dispatcher->getOptions()['label']))) {
             throw new BadMethodCallException('Missing value for option --label');
@@ -71,7 +77,7 @@ class Foo extends BaseTask
         return 0;
     }
 
-    public function searchAction(): int
+    public function searchAction(mixed ...$options): int
     {
         $columns = ['id', 'label'];
 

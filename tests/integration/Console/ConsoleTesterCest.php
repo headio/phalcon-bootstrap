@@ -37,7 +37,7 @@ class ConsoleTesterCest
         expect(
             $this->ct->getApplication()
         )
-        ->isInstanceOf(\Phalcon\Cli\Console::class);
+        ->toBeInstanceOf(\Phalcon\Cli\Console::class);
     }
 
     public function canCallConsoleOutputDependency(IntegrationTester $I): void
@@ -49,7 +49,7 @@ class ConsoleTesterCest
         expect(
             $this->ct->getApplication()->getDI()->get('consoleOutput')
         )
-        ->isInstanceOf(StreamOutput::class);
+        ->toBeInstanceOf(StreamOutput::class);
     }
 
     public function canExecuteCommandOnDefaultHandler(IntegrationTester $I): void
@@ -59,11 +59,11 @@ class ConsoleTesterCest
         $ct->execute(
             [
                 'boot.php',
-                'main'
+                'main',
             ]
         );
-        expect($ct->getTask())->isInstanceOf(MainTask::class);
-        expect($ct->getOutput())->equals('Main action' . PHP_EOL);
+        expect($ct->getTask())->toBeInstanceOf(MainTask::class);
+        expect($ct->getOutput())->toEqual('Main action' . PHP_EOL);
     }
 
     public function canExecuteCommandOnUnknownHandler(IntegrationTester $I): void
@@ -71,11 +71,11 @@ class ConsoleTesterCest
         $I->wantToTest('executing a console command on an unknown handler');
         $I->expectThrowable(
             new DispatcherException('Stub\Task\Foobar handler class cannot be loaded', 2),
-            function() {
+            function () {
                 $this->ct->execute(
                     [
                         'boot.php',
-                        'Foobar'
+                        'Foobar',
                     ]
                 );
             }
@@ -93,9 +93,9 @@ class ConsoleTesterCest
                 'Stub\Provider\Logger',
                 'Stub\Provider\Dispatcher',
                 'Stub\Provider\Router',
-                'Stub\Provider\ConsoleOutput'
+                'Stub\Provider\ConsoleOutput',
             ],
-            'timezone' => 'Europe/Berlin'
+            'timezone' => 'Europe/Berlin',
         ];
     }
 }
