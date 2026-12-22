@@ -87,7 +87,7 @@ minutes as possible (the account's minutes are scarce). Keep it that way:
   them.
 - Changes reach `main` only by PR, merged with rebase (not squash). Never
   push to `main`, and never run `git tag`.
-- The repository variable `RELEASE_AUTOMERGE=false` pauses that auto-merge (the release PR stays open and collects merges), for landing several breaking changes as one major release. Check it before saying a merge will release: `gh variable get RELEASE_AUTOMERGE`.
+- The repository variable `RELEASE_AUTOMERGE=false` pauses that auto-merge (the release PR stays open, as a draft, and collects merges), for landing several breaking changes as one major release. Check it before saying a merge will release: `gh variable get RELEASE_AUTOMERGE`.
 - release-please owns `CHANGELOG.md` and the version in
   `.release-please-manifest.json`. Don't edit them by hand.
 - The old version branches (3.x, 4.x, 5.x) are gone; their tags remain.

@@ -712,7 +712,7 @@ Releases are automated with [release-please](https://github.com/googleapis/relea
    - `docs`, `test`, `ci`, `chore` and `refactor` on their own don't create a release.
 3. The release PR is merged automatically once its `checks` pass. That tags the version (`vX.Y.Z`) and publishes a GitHub release. Packagist picks up the tag through its webhook.
 
-To land several breaking changes as one major release, the maintainer sets the repository variable `RELEASE_AUTOMERGE` to `false`: the release PR then stays open and collects every merge until it's merged by hand or the variable is removed.
+To land several breaking changes as one major release, the maintainer sets the repository variable `RELEASE_AUTOMERGE` to `false`: the release PR then stays open, as a draft so it can't be merged by accident, and collects every merge until it's marked ready and merged by hand, or the variable is removed.
 
 So don't edit `CHANGELOG.md` or `.release-please-manifest.json` by hand. Release-please owns them, and a release is just the next merged `feat` or `fix`.
 
