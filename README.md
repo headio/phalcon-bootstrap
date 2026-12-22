@@ -671,7 +671,11 @@ try {
 }
 ```
 
-## Development
+## Contributing
+
+Bug reports and pull requests are welcome. Here's how changes get from a branch to a release.
+
+### Set up and run the checks
 
 The checks run in Docker, so you need neither PHP nor Phalcon on your machine.
 The `makefile` wraps a single `php` service; `make help` lists the targets.
@@ -680,10 +684,42 @@ The `makefile` wraps a single `php` service; `make help` lists the targets.
 make build      # build the image (PHP 8.5 with Phalcon, APCu and pcov)
 make check      # code style, static analysis and the test suites
 make coverage   # the test suites with a coverage report
+make fix        # apply the code style
 make shell      # a shell in the container
 ```
 
 To use another PHP version, set `PHP_VERSION`, e.g. `PHP_VERSION=8.2 make build check`.
+Each version has its own image and its own Composer lock (`composer.lock.php<version>`, not committed), so switching versions needs no other step.
+
+A change is ready when `make check` passes on PHP 8.2, the oldest version supported, and on the default. A bug fix comes with a test that fails without it.
+
+### Branches, commits and pull requests
+
+- **One branch, `main`.** Branch off it with a typed name: `feat/…`, `fix/…`, `docs/…`, `test/…`, `refactor/…`, `ci/…` or `chore/…`, e.g. `fix/micro-handler-path`.
+- **[Conventional Commits](https://www.conventionalcommits.org).** For example `fix: name the handler path in the error`. Keep the subject under 72 characters, in the imperative, lowercase, with no trailing period. The type decides the next version (see below), so pick it carefully.
+- **Changes reach `main` only by pull request.** PRs are merged with a rebase, never squashed, so every commit lands on `main` as written. Nobody pushes to `main` directly or creates tags by hand.
+- **The `checks` status must pass.** It's the GitHub Actions job that runs code style and Psalm on PHP 8.2, and the tests on PHP 8.2 and 8.5. It runs on pull requests only, in a single job, to keep Actions minutes low. A PR that changes only Markdown skips the PHP steps but still reports `checks`.
+
+### Releases
+
+Releases are automated with [release-please](https://github.com/googleapis/release-please):
+
+1. Each merge to `main` updates an open release PR, `chore(main): release x.y.z`. It holds the next version and its `CHANGELOG.md` entry.
+2. The version comes from the commit types merged since the last release:
+   - `fix:` gives a patch release;
+   - `feat:` gives a minor release;
+   - a `!` after the type, or a `BREAKING CHANGE:` footer, gives a major release;
+   - `docs`, `test`, `ci`, `chore` and `refactor` on their own don't create a release.
+3. The release PR is merged automatically once its `checks` pass. That tags the version (`vX.Y.Z`) and publishes a GitHub release. Packagist picks up the tag through its webhook.
+
+So don't edit `CHANGELOG.md` or `.release-please-manifest.json` by hand. Release-please owns them, and a release is just the next merged `feat` or `fix`.
+
+### Working with Claude Code
+
+The repository has a [`CLAUDE.md`](CLAUDE.md) for [Claude Code](https://claude.com/claude-code). It holds the rules above in the form Claude Code follows: how to run the checks, the code and test conventions, how CI is kept cheap, and the git and release workflow. Claude Code reads it automatically when it works in this repository.
+
+- If you use Claude Code, it should follow `CLAUDE.md`. Review its branches, commits and pull requests against the rules above like any other contribution.
+- If you change the workflow, the checks or a convention, update `CLAUDE.md` in the same pull request so the two don't drift apart.
 
 ## License
 
