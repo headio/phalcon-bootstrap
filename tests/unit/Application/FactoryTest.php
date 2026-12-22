@@ -12,6 +12,7 @@ namespace Unit\Application;
 use Headio\Phalcon\Bootstrap\Application\Factory;
 use Headio\Phalcon\Bootstrap\Application\FactoryInterface;
 use Headio\Phalcon\Bootstrap\Di\Factory as DiFactory;
+use Headio\Phalcon\Bootstrap\Exception\MissingDependencyException;
 use Headio\Phalcon\Bootstrap\Exception\OutOfBoundsException;
 use Phalcon\Config\Config;
 use Phalcon\Di\DiInterface;
@@ -250,6 +251,78 @@ class FactoryTest extends UnitTest
         $result = $app->getEventsManager()->getListeners('micro');
 
         expect($result[0])->toBeInstanceOf('Stub\\Middleware\\NotFoundMiddleware');
+    }
+
+    public function testFactoryRejectsAnUnknownMicroMiddlewareEvent(): void
+    {
+        $config = new Config($this->_config());
+        $config->merge(new Config([
+            'handlerPath' => TEST_STUB_DIR . 'Config/Handlers.php',
+            'middleware' => [NotFoundMiddleware::class => 'befor'],
+        ]));
+        $di = (new DiFactory($config))->createDefaultMvc();
+
+        $this->expectException(OutOfBoundsException::class);
+        $this->expectExceptionMessage('"befor"');
+
+        (new Factory($di))->createForMicro();
+    }
+
+    public function testFactoryAcceptsEveryMicroMiddlewareEventInAnyCase(): void
+    {
+        foreach (['before', 'afterBinding', 'after', 'finish', 'Before', 'AFTERBINDING'] as $event) {
+            $config = new Config($this->_config());
+            $config->merge(new Config([
+                'handlerPath' => TEST_STUB_DIR . 'Config/Handlers.php',
+                'middleware' => [NotFoundMiddleware::class => $event],
+            ]));
+            $di = (new DiFactory($config))->createDefaultMvc();
+
+            $app = (new Factory($di))->createForMicro();
+
+            expect($app->getEventsManager()->getListeners('micro')[0])
+                ->toBeInstanceOf(NotFoundMiddleware::class);
+            \Phalcon\Di\Di::reset();
+        }
+    }
+
+    public function testFactoryRejectsAMicroHandlerPathThatIsNoFile(): void
+    {
+        $config = new Config($this->_config());
+        $config->merge(new Config(['handlerPath' => TEST_STUB_DIR . 'Config']));
+        $di = (new DiFactory($config))->createDefaultMvc();
+
+        $this->expectException(OutOfBoundsException::class);
+        $this->expectExceptionMessage(TEST_STUB_DIR . 'Config');
+
+        (new Factory($di))->createForMicro();
+    }
+
+    public function testFactoryRejectsAnUnknownMvcMiddleware(): void
+    {
+        $config = new Config($this->_config());
+        $config->merge(new Config(['middleware' => ['Stub\\Middleware\\DoesNotExist']]));
+        $di = (new DiFactory($config))->createDefaultMvc();
+
+        $this->expectException(MissingDependencyException::class);
+        $this->expectExceptionMessage('Stub\\Middleware\\DoesNotExist');
+
+        (new Factory($di))->createForMvc();
+    }
+
+    public function testFactoryRejectsAnUnknownMicroMiddleware(): void
+    {
+        $config = new Config($this->_config());
+        $config->merge(new Config([
+            'handlerPath' => TEST_STUB_DIR . 'Config/Handlers.php',
+            'middleware' => ['Stub\\Middleware\\DoesNotExist' => 'before'],
+        ]));
+        $di = (new DiFactory($config))->createDefaultMvc();
+
+        $this->expectException(MissingDependencyException::class);
+        $this->expectExceptionMessage('Stub\\Middleware\\DoesNotExist');
+
+        (new Factory($di))->createForMicro();
     }
 
     /**

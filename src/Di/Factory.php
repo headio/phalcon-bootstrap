@@ -10,7 +10,10 @@ declare(strict_types=1);
 namespace Headio\Phalcon\Bootstrap\Di;
 
 use Phalcon\Config\ConfigInterface;
+use Headio\Phalcon\Bootstrap\Exception\MissingDependencyException;
+use Headio\Phalcon\Bootstrap\Exception\RuntimeException;
 use Phalcon\Di\DiInterface;
+use Phalcon\Di\ServiceProviderInterface;
 use Phalcon\Di\FactoryDefault;
 use Phalcon\Di\FactoryDefault\Cli;
 
@@ -59,8 +62,22 @@ class Factory implements FactoryInterface
 
         // Register the service provider definitions
         if ($config->has('services')) {
-            foreach ($config->get('services')->toArray() ?? [] as $service) {
-                $di->register(new $service());
+            foreach ($config->get('services')->toArray() as $service) {
+                if (!class_exists($service)) {
+                    throw new MissingDependencyException(sprintf('Service provider class %s not found', $service));
+                }
+
+                $provider = new $service();
+
+                if (!$provider instanceof ServiceProviderInterface) {
+                    throw new RuntimeException(sprintf(
+                        'Service %s must implement %s',
+                        $service,
+                        ServiceProviderInterface::class
+                    ));
+                }
+
+                $di->register($provider);
             }
         }
 
