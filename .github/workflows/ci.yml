@@ -1,0 +1,125 @@
+name: CI
+
+# Written to spend as few Actions minutes as possible:
+#
+# - PRs only. A rebase merge puts the PR's own tree on main, so main isn't
+#   tested again. workflow_dispatch is there for a manual run.
+# - One job, not a matrix. GitHub bills each job rounded up to the minute, so
+#   the oldest and the newest PHP are tested one after the other on a single
+#   runner.
+# - No Docker build: setup-php installs a prebuilt Phalcon in seconds, where
+#   compiling it in the image (make build) takes minutes. Locally, `make check`
+#   runs the same checks in Docker.
+# - A PR that changes only docs, or a release-please PR, skips the PHP steps
+#   but still reports the check. Branch protection requires the check, and a
+#   required check that never runs blocks the PR forever. These skips happen in
+#   steps, not with a job-level `if:` or a paths filter, for the same reason.
+on:
+  pull_request: {}
+  workflow_dispatch: {}
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # the oldest PHP supported, and the newest that Phalcon supports
+      PHP_OLDEST: "8.2"
+      PHP_NEWEST: "8.5"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # Whether the PR changes anything the checks cover: anything except
+      # Markdown, LICENSE and .gitignore. Run them when unsure (no base to
+      # compare with).
+      - name: Code changes
+        id: code
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD_REF: ${{ github.head_ref }}
+        run: |
+          if [[ "$HEAD_REF" == release-please--branches--* ]]; then
+            echo "A release PR changes only the version and CHANGELOG.md: the checks are skipped."
+            echo "changed=false" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          if [ -z "$BASE" ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          other=$(git diff --name-only "$BASE...HEAD" | grep -Ev '\.md$|^LICENSE$|^\.gitignore$' || true)
+          if [ -n "$other" ]; then
+            echo "The checks run for:"; echo "$other"
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Only docs changed: the checks are skipped."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      # Composer's download cache, shared by both PHP versions. A cache saved
+      # by a PR is visible only to that PR, so this mostly speeds up re-runs
+      # and later pushes to the same PR.
+      - name: Composer cache
+        if: steps.code.outputs.changed == 'true'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/composer
+          key: composer-${{ hashFiles('composer.json') }}
+          restore-keys: composer-
+
+      # The oldest PHP: style, static analysis and the tests
+      - name: PHP ${{ env.PHP_OLDEST }}
+        if: steps.code.outputs.changed == 'true'
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ env.PHP_OLDEST }}
+          extensions: phalcon5, apcu, mbstring, intl
+          ini-values: apc.enable_cli=1, memory_limit=-1
+          coverage: none
+          tools: composer:v2
+
+      - name: Install (PHP ${{ env.PHP_OLDEST }})
+        if: steps.code.outputs.changed == 'true'
+        run: composer update --no-interaction --no-progress --prefer-dist
+
+      - name: Code style
+        if: steps.code.outputs.changed == 'true'
+        run: vendor/bin/php-cs-fixer fix --diff --dry-run
+
+      - name: Psalm
+        if: steps.code.outputs.changed == 'true'
+        run: vendor/bin/psalm --no-cache --no-progress
+
+      - name: Tests (PHP ${{ env.PHP_OLDEST }})
+        if: steps.code.outputs.changed == 'true'
+        run: |
+          vendor/bin/codecept build
+          vendor/bin/codecept run
+
+      # The newest PHP: the tests again, on dependencies resolved for it
+      - name: PHP ${{ env.PHP_NEWEST }}
+        if: steps.code.outputs.changed == 'true'
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ env.PHP_NEWEST }}
+          extensions: phalcon5, apcu, mbstring, intl
+          ini-values: apc.enable_cli=1, memory_limit=-1
+          coverage: none
+          tools: composer:v2
+
+      - name: Tests (PHP ${{ env.PHP_NEWEST }})
+        if: steps.code.outputs.changed == 'true'
+        run: |
+          composer update --no-interaction --no-progress --prefer-dist
+          vendor/bin/codecept clean
+          vendor/bin/codecept build
+          vendor/bin/codecept run
