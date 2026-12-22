@@ -48,6 +48,11 @@ jobs:
             --label "autorelease: pending" --json number,headRefName \
             --jq '[.[] | select(.headRefName | startswith("release-please--branches--main"))][0].number // empty')
           if [ -n "$pr" ]; then
-            gh pr merge --auto --rebase "$pr" --repo "${{ github.repository }}"
             gh pr update-branch --rebase "$pr" --repo "${{ github.repository }}" || true
+            # GitHub won't enable auto-merge on a PR that can already merge
+            # ("clean status"), and a release PR usually can: its CI skips the
+            # checks and reports within seconds. So merge it straight away
+            # then; auto-merge covers a PR whose check hasn't reported yet.
+            gh pr merge --auto --rebase "$pr" --repo "${{ github.repository }}" \
+              || gh pr merge --rebase "$pr" --repo "${{ github.repository }}"
           fi
