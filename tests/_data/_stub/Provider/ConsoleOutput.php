@@ -11,8 +11,7 @@ namespace Stub\Provider;
 
 use Phalcon\Di\ServiceProviderInterface;
 use Phalcon\Di\DiInterface;
-use Symfony\Component\Console\Output\ConsoleOutput as Service;
-use Symfony\Component\Console\Output\Output;
+use Stub\Console\Output;
 
 class ConsoleOutput implements ServiceProviderInterface
 {
@@ -24,7 +23,7 @@ class ConsoleOutput implements ServiceProviderInterface
         $di->setShared(
             'consoleOutput',
             function () {
-                return new Service(Output::VERBOSITY_NORMAL, true);
+                return new Output();
             }
         );
     }

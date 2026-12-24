@@ -55,13 +55,9 @@ class Foo extends BaseTask
      */
     public function listAction(mixed ...$options): int
     {
-        $columns = ['id', 'label'];
-        $this->table->setHeaders($columns);
-        $this->table->addRows([
-            ['id' => 1, 'label' => 'foo'],
-            ['id' => 2, 'label' => 'bar']
-        ])
-        ->render();
+        $this->output->writeln('id | label');
+        $this->output->writeln('1 | foo');
+        $this->output->writeln('2 | bar');
 
         return 0;
     }

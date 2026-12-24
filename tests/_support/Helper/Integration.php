@@ -16,7 +16,7 @@ use Headio\Phalcon\Bootstrap\Cli\Console\ConsoleTester;
 use Headio\Phalcon\Bootstrap\Di\Factory as DiFactory;
 use Phalcon\Config\Config;
 use Phalcon\Cli\Console;
-use Symfony\Component\Console\Output\StreamOutput;
+use Stub\Console\Output;
 
 class Integration extends \Codeception\Module
 {
@@ -61,7 +61,7 @@ class Integration extends \Codeception\Module
         $ct = new ConsoleTester($console);
         $ct->setStream(
             function () {
-                return new StreamOutput(
+                return new Output(
                     fopen(TEST_OUTPUT_DIR . 'Var/Log/Console/output.log', 'w+', false)
                 );
             }

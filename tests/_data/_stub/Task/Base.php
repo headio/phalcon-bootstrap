@@ -15,21 +15,16 @@ use Phalcon\Mvc\ModelInterface;
 use Phalcon\Mvc\Model\ResultsetInterface;
 use Phalcon\Mvc\Model\ValidationFailed;
 use Phalcon\Mvc\Model\Transaction\Failed as TransactionFailed;
-use Symfony\Component\Console\Helper\Table;
 use function implode;
 use Throwable;
 
 class Base extends Task
 {
     /**
-     * @var ConsoleOutput
+     * @var \Stub\Console\Output
      */
     protected $output;
 
-    /**
-     * @var Table;
-     */
-    protected $table;
 
     public function onConstruct()
     {
@@ -38,33 +33,35 @@ class Base extends Task
         }
 
         $this->output = $this->getDI()->get('consoleOutput');
-        $this->table = new Table($this->output);
     }
 
     /**
-     * Render table layout view for a query resultset.
+     * Render a query resultset, one record a line.
      */
     protected function displayTable(ResultsetInterface $resultset): int
     {
-        if ($resultset->count() <> 0) {
-            $resultset->rewind();
-            $this->output->writeln(sprintf('<info>%d record(s)</info>', $resultset->count()));
-            $this->table->addRows($resultset->toArray())->render();
+        if ($resultset->count() === 0) {
+            $this->output->writeln('<error>No results</error>');
+
             return 0;
         }
 
-        $this->output->writeln('<error>No results</error>');
+        $this->output->writeln(sprintf('<info>%d record(s)</info>', $resultset->count()));
+
+        foreach ($resultset->toArray() as $row) {
+            $this->output->writeln(implode(' | ', array_map('strval', (array) $row)));
+        }
 
         return 0;
     }
 
     /**
-     * Render view for model data.
+     * Render a record: its columns, then its values.
      */
     protected function displayView(array $columns, array $data): int
     {
-        $this->table->setHeaders($columns);
-        $this->table->addRow($data)->render();
+        $this->output->writeln(implode(' | ', $columns));
+        $this->output->writeln(implode(' | ', array_map('strval', $data)));
 
         return 0;
     }

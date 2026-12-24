@@ -30,7 +30,6 @@
         "friendsofphp/php-cs-fixer": "^3.95",
         "mockery/mockery": "^1.6.15",
         "phalcon/ide-stubs": "^5.24",
-        "symfony/console": "^7.4 || ^8.0",
         "vimeo/psalm": "^6.21"
     },
     "scripts": {

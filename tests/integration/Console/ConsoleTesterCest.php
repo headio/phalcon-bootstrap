@@ -13,7 +13,7 @@ use Headio\Phalcon\Bootstrap\Cli\Console\ConsoleTester;
 use Phalcon\Cli\Dispatcher\Exception as DispatcherException;
 use Phalcon\Di\Di;
 use Stub\Task\Main as MainTask;
-use Symfony\Component\Console\Output\StreamOutput;
+use Stub\Console\Output;
 use IntegrationTester;
 
 class ConsoleTesterCest
@@ -49,7 +49,7 @@ class ConsoleTesterCest
         expect(
             $this->ct->getApplication()->getDI()->get('consoleOutput')
         )
-        ->toBeInstanceOf(StreamOutput::class);
+        ->toBeInstanceOf(Output::class);
     }
 
     public function canExecuteCommandOnDefaultHandler(IntegrationTester $I): void
