@@ -181,16 +181,7 @@ class ConsoleCest
             ]
         );
 
-        $expected =
-<<<'TABLE'
-    +----+-------+
-    | id | label |
-    +----+-------+
-    | 1  | foo   |
-    | 2  | bar   |
-    +----+-------+
-
-    TABLE;
+        $expected = "id | label\n1 | foo\n2 | bar\n";
 
         expect($ct->getOutput())->toEqual($expected);
     }
@@ -240,15 +231,7 @@ class ConsoleCest
             ]
         );
 
-        $expected =
-<<<'TABLE'
-    +----+-------+
-    | id | label |
-    +----+-------+
-    | 1  | foo   |
-    +----+-------+
-
-    TABLE;
+        $expected = "id | label\n1 | foo\n";
 
         expect($ct->getOutput())->toEqual($expected);
     }

@@ -27,7 +27,10 @@ final class ConsoleTester
     }
 
     /**
-     * Set the stream handler to capture the output stream.
+     * Set the stream handler to capture the output stream: a closure
+     * returning the `consoleOutput` service for the test, any object with
+     * a getStream() method that returns the stream it writes to (such as
+     * symfony/console's StreamOutput, or an output class of your own).
      *
      * @throws MissingDependencyException
      */
