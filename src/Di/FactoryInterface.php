@@ -24,7 +24,15 @@ interface FactoryInterface
 
     /**
      * Create an instance of Phalcon's factory default dependency
-     * injection container for the mvc environment.
+     * injection container for a web application, Micro or Mvc: the same
+     * container as createDefaultMvc(), by a name that fits both.
+     */
+    public function createDefault(): DiInterface;
+
+    /**
+     * Create an instance of Phalcon's factory default dependency
+     * injection container for the mvc environment (or a Micro
+     * application: see createDefault()).
      */
     public function createDefaultMvc(): DiInterface;
 
