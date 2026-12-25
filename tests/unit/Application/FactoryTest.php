@@ -286,6 +286,25 @@ class FactoryTest extends UnitTest
         }
     }
 
+    public function testFactoryMountsMicroHandlersEitherWay(): void
+    {
+        // Mounted on the $app in scope, or by the callable the file returns
+        foreach (['Handlers.php', 'CallableHandlers.php'] as $file) {
+            $config = new Config($this->_config());
+            $config->merge(new Config(['handlerPath' => TEST_STUB_DIR . 'Config/' . $file]));
+            $di = (new DiFactory($config))->createDefaultMvc();
+
+            $app = (new Factory($di))->createForMicro();
+            $names = array_map(
+                static fn ($route): ?string => $route->getName(),
+                $app->getRouter()->getRoutes(),
+            );
+
+            expect($names)->toEqual(['apiUsers', 'apiUserRead', 'apiIndex']);
+            \Phalcon\Di\Di::reset();
+        }
+    }
+
     public function testFactoryRejectsAMicroHandlerPathThatIsNoFile(): void
     {
         $config = new Config($this->_config());
