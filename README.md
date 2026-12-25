@@ -158,68 +158,66 @@ The **middleware** declaration maps each middleware class to the `Phalcon\Mvc\Mi
 
 A middleware class that doesn't exist throws `Headio\Phalcon\Bootstrap\Exception\MissingDependencyException`, and any other method name throws `OutOfBoundsException`, as does a **handlerPath** that isn't a file.
 
-Now, create an index file inside the **public** directory and copy-&-paste the following:
-
-```php
-<?php
-declare(strict_types=1);
-
-chdir(dirname(__DIR__));
-require 'Boot.php';
-```
-
-Finally, paste the following bootstrap code inside the **Boot.php** file:
+Now, create the front controller, **index.php**, inside the **public** directory: it runs the application that **Boot.php** builds.
 
 ```php
 <?php
 declare(strict_types=1);
 
 use Headio\Phalcon\Bootstrap\Bootstrap;
+
+$di = require dirname(__DIR__) . '/Boot.php';
+
+Bootstrap::handle($di)->run($_SERVER['REQUEST_URI'], Bootstrap::Micro);
+```
+
+Finally, **Boot.php** builds the container and sets up the error handling. It returns the container and runs nothing, so the front controller, your tests and a worker runtime (FrankenPHP's worker mode, RoadRunner) can all require it:
+
+```php
+<?php
+declare(strict_types=1);
+
 use Headio\Phalcon\Bootstrap\Di\Factory as DiFactory;
 use Phalcon\Config\Config;
+use Phalcon\Di\DiInterface;
 
 require_once __DIR__ . '/vendor/autoload.php';
 
-// Micro example
-(function () {
-    $config = new Config(
-        require __DIR__ . '/src/Config/Config.php'
-    );
+return (static function (): DiInterface {
+    $config = new Config(require __DIR__ . '/src/Config/Config.php');
+    $di = (new DiFactory($config))->createDefault();
 
-    $di = (new DiFactory($config))->createDefaultMvc();
-
-    // Environment
     if (extension_loaded('mbstring')) {
-        mb_internal_encoding('UTF-8');
         mb_substitute_character('none');
     }
 
-    set_error_handler(
-        function ($severity, $message, $file, $line) {
-            if (!(error_reporting() & $severity)) {
-                // Unmasked error context
-                return;
-            }
-            throw new \ErrorException($message, 0, $severity, $file, $line);
+    // PHP's warnings and notices as exceptions, unless silenced with @
+    set_error_handler(static function (int $severity, string $message, string $file, int $line): bool {
+        if (!(error_reporting() & $severity)) {
+            return false;
         }
-    );
 
-    set_exception_handler(
-        function (Throwable $e) use ($di) {
-            $di->get('logger')->error($e->getMessage(), ['exception' => $e]);
+        throw new ErrorException($message, 0, $severity, $file, $line);
+    });
 
-            // Verbose exception handling for development
-            if ($di->get('config')->debug) {
-            }
+    // An exception nothing else caught, such as one while booting: logged,
+    // and answered with a 500 (with the details in debug mode)
+    set_exception_handler(static function (Throwable $e) use ($di): void {
+        $di->get('logger')->error($e->getMessage(), ['exception' => $e]);
 
-            exit(1);
+        if (!headers_sent()) {
+            http_response_code(500);
+            header('Content-Type: text/plain; charset=utf-8');
         }
-    );
 
-    // Run the application
-    return Bootstrap::handle($di)->run($_SERVER['REQUEST_URI'], Bootstrap::Micro);
+        echo $di->get('config')->debug ? (string) $e : 'Internal server error';
+    });
+
+    return $di;
 })();
 ```
+
+The document root is **public**, so only the front controller is reachable from the web. Keeping the boot in a file of its own isn't about that any more: it lets everything that needs the application build it the same way, while only the front controller handles a request.
 
 ### Mvc applications
 
@@ -328,68 +326,20 @@ return [
 ];
 ```
 
-Now, create an index file inside the **public** directory and paste the following:
-
-```php
-<?php
-declare(strict_types=1);
-
-chdir(dirname(__DIR__));
-require 'Boot.php';
-```
-
-Finally, paste the following bootstrap code inside the **Boot.php** file:
+Now, create the front controller, **index.php**, inside the **public** directory:
 
 ```php
 <?php
 declare(strict_types=1);
 
 use Headio\Phalcon\Bootstrap\Bootstrap;
-use Headio\Phalcon\Bootstrap\Di\Factory as DiFactory;
-use Phalcon\Config\Config;
 
-require_once __DIR__ . '/vendor/autoload.php';
+$di = require dirname(__DIR__) . '/Boot.php';
 
-// Mvc example
-(function () {
-    $config = new Config(
-        require __DIR__ . '/src/Config/Config.php'
-    );
-
-    $di = (new DiFactory($config))->createDefaultMvc();
-
-    // Environment
-    if (extension_loaded('mbstring')) {
-        mb_internal_encoding('UTF-8');
-        mb_substitute_character('none');
-    }
-
-    set_error_handler(
-        function ($severity, $message, $file, $line) {
-            if (!(error_reporting() & $severity)) {
-                // Unmasked error context
-                return;
-            }
-            throw new \ErrorException($message, 0, $severity, $file, $line);
-        }
-    );
-
-    set_exception_handler(
-        function (Throwable $e) use ($di) {
-            $di->get('logger')->error($e->getMessage(), ['exception' => $e]);
-
-            // Verbose exception handling for development
-            if ($di->get('config')->debug) {
-            }
-
-            exit(1);
-        }
-    );
-
-    // Run the application
-    return Bootstrap::handle($di)->run($_SERVER['REQUEST_URI']);
-})();
+Bootstrap::handle($di)->run($_SERVER['REQUEST_URI']);
 ```
+
+**Boot.php** is the same as for a [Micro application](#micro-applications-api-prototype-or-micro-service): it builds the container (`createDefault()` suits both) and sets up the error handling, and runs nothing.
 
 ### Console application
 
@@ -509,7 +459,7 @@ require_once __DIR__ . '/vendor/autoload.php';
     );
 
     // Run the application
-    return Bootstrap::handle($di)->run($_SERVER);
+    Bootstrap::handle($di)->run($_SERVER);
 })();
 ```
 
@@ -534,8 +484,8 @@ $config = new Config(
     require __DIR__ . '/src/Config/Config.php'
 );
 
-// Micro/Mvc
-$di = (new DiFactory($config))->createDefaultMvc();
+// Micro/Mvc (createDefaultMvc() returns the same container)
+$di = (new DiFactory($config))->createDefault();
 
 // Cli
 $di = (new DiFactory($config))->createDefaultCli();
@@ -664,16 +614,16 @@ use Headio\Phalcon\Bootstrap\Application\Factory as AppFactory;
 use Headio\Phalcon\Bootstrap\Di\Factory as DiFactory;
 use Phalcon\Config\Config;
 
-chdir(dirname(__DIR__));
+$root = dirname(__DIR__);
 
-require_once 'vendor/autoload.php';
+require_once $root . '/vendor/autoload.php';
 
 $config = new Config(
-    require 'src/Config/Config.php'
+    require $root . '/src/Config/Config.php'
 );
 
 try {
-    $di = (new DiFactory($config))->createDefaultMvc();
+    $di = (new DiFactory($config))->createDefault();
 
     /** @var Phalcon\Mvc\Application */
     $app = (new AppFactory($di))->createForMvc();
