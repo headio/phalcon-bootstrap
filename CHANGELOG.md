@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.1.0](https://github.com/headio/phalcon-bootstrap/compare/v5.0.1...v5.1.0) (2026-12-25)
+
+
+### Features
+
+* call a callable that the Micro handlers file returns ([89cd78f](https://github.com/headio/phalcon-bootstrap/commit/89cd78f8d808d45b7277a881030857caaeca061f))
+
 ## [5.0.1](https://github.com/headio/phalcon-bootstrap/compare/v5.0.0...v5.0.1) (2026-12-22)
 
 
