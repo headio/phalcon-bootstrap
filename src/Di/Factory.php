@@ -32,6 +32,15 @@ class Factory implements FactoryInterface
      * {@inheritDoc}
      */
     #[\Override]
+    public function createDefault(): DiInterface
+    {
+        return $this->createDefaultMvc();
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    #[\Override]
     public function createDefaultMvc(): DiInterface
     {
         $di = new FactoryDefault();

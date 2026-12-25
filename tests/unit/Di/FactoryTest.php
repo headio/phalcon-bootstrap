@@ -68,6 +68,16 @@ class FactoryTest extends UnitTest
         expect($result->get('annotations'))->toBeInstanceOf(Memory::class);
     }
 
+    public function testFactoryCreatesTheWebContainerByEitherName(): void
+    {
+        // createDefault() is createDefaultMvc() by a name that fits Micro too
+        $result = (new Factory(new Config($this->_config())))->createDefault();
+
+        expect($result)->toBeInstanceOf(FactoryDefault::class);
+        expect($result)->notToBeInstanceOf(Cli::class);
+        expect($result->getShared('config')->get('cli'))->toBeFalse();
+    }
+
     public function testFactoryIsCliAware(): void
     {
         $factory = new Factory(new Config($this->_config()));
