@@ -29,6 +29,10 @@ interface FactoryInterface
      * handler registration, event management and middleware
      * logic assignment.
      *
+     * The handlerPath file mounts its routes on the $app in its scope, or
+     * returns a callable that mounts them, fn (Micro $app): void, which is
+     * called with the application.
+     *
      * @throws \Headio\Phalcon\Bootstrap\Exception\OutOfBoundsException if handlerPath is no file, or a
      *   middleware names an event other than before, afterBinding, after or finish
      * @throws \Headio\Phalcon\Bootstrap\Exception\MissingDependencyException if a middleware class doesn't exist

@@ -16,6 +16,7 @@ use Phalcon\Mvc\Application;
 use Phalcon\Mvc\Micro;
 use Phalcon\Di\DiInterface;
 
+use function is_callable;
 use function is_iterable;
 
 /**
@@ -81,10 +82,15 @@ class Factory implements FactoryInterface
             ));
         }
 
-        // The handlers file is the application's, named by its config; it
-        // mounts its routes on $app (see the README).
+        // The handlers file is the application's, named by its config: it
+        // mounts its routes on $app, or returns a callable that does, which
+        // is called with $app (see the README).
         /** @psalm-suppress UnresolvableInclude */
-        require $handlers;
+        $mount = require $handlers;
+
+        if (is_callable($mount)) {
+            $mount($app);
+        }
 
         $eventManager = $di->get('eventsManager');
         $eventManager->enablePriorities(true);
