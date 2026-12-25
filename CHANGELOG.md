@@ -1,5 +1,12 @@
 # Changelog
 
+## [5.2.0](https://github.com/headio/phalcon-bootstrap/compare/v5.1.0...v5.2.0) (2026-12-25)
+
+
+### Features
+
+* add Di\Factory::createDefault() for web applications ([6c29d13](https://github.com/headio/phalcon-bootstrap/commit/6c29d13f9764185aaf8289c05d2e25772428d9a5))
+
 ## [5.1.0](https://github.com/headio/phalcon-bootstrap/compare/v5.0.1...v5.1.0) (2026-12-25)
 
 
