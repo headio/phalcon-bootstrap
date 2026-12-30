@@ -635,44 +635,22 @@ The bootstrap factory will automatically instantiate a Phalcon application and r
 
 ```php
 <?php
-/**
- * This source file is subject to the MIT License.
- *
- * For the full copyright and license information, please view
- * the LICENSE file that was distributed with this package.
- */
 declare(strict_types=1);
 
 use Headio\Phalcon\Bootstrap\Application\Factory as AppFactory;
-use Headio\Phalcon\Bootstrap\Di\Factory as DiFactory;
-use Phalcon\Config\Config;
+use Phalcon\Http\ResponseInterface;
 
-$root = dirname(__DIR__);
+// Builds the container and sets up the error handling
+$di = require dirname(__DIR__) . '/Boot.php';
 
-require_once $root . '/vendor/autoload.php';
+$app = (new AppFactory($di))->createForMvc();
 
-$config = new Config(
-    require $root . '/src/Config/Config.php'
-);
+// Do some stuff
 
-try {
-    $di = (new DiFactory($config))->createDefault();
+$response = $app->handle($_SERVER['REQUEST_URI']);
 
-    /** @var Phalcon\Mvc\Application */
-    $app = (new AppFactory($di))->createForMvc();
-
-    // Do some stuff
-
-    /** @var Phalcon\Mvc\ResponseInterface|bool */
-    $response = $app->handle($_SERVER['REQUEST_URI']);
-
-    if ($response instanceof \Phalcon\Mvc\ResponseInterface) {
-        return $response->send();
-    }
-
-    return $response;
-} catch(\Throwable $e) {
-    echo $e->getMessage();
+if ($response instanceof ResponseInterface) {
+    $response->send();
 }
 ```
 
