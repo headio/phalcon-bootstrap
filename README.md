@@ -184,12 +184,8 @@ use Phalcon\Di\DiInterface;
 require_once __DIR__ . '/vendor/autoload.php';
 
 return (static function (): DiInterface {
-    $config = new Config(require __DIR__ . '/src/Config/Config.php');
-    $di = (new DiFactory($config))->createDefault();
-
-    if (extension_loaded('mbstring')) {
-        mb_substitute_character('none');
-    }
+    $di = null;
+    $debug = false;
 
     // PHP's warnings and notices as exceptions, unless silenced with @
     set_error_handler(static function (int $severity, string $message, string $file, int $line): bool {
@@ -201,21 +197,43 @@ return (static function (): DiInterface {
     });
 
     // An exception nothing else caught, such as one while booting: logged,
-    // and answered with a 500 (with the details in debug mode)
-    set_exception_handler(static function (Throwable $e) use ($di): void {
-        $di->get('logger')->error($e->getMessage(), ['exception' => $e]);
+    // and answered with a 500 (with the details in debug mode). $di and
+    // $debug are references: they get their values below.
+    set_exception_handler(static function (Throwable $e) use (&$di, &$debug): void {
+        try {
+            if ($di === null) {
+                error_log((string) $e);     // there is no container yet
+            } else {
+                $di->get('logger')->error((string) $e);
+            }
+        } catch (Throwable $failure) {      // the logger failed: log both
+            error_log((string) $e);
+            error_log((string) $failure);
+        }
 
         if (!headers_sent()) {
             http_response_code(500);
             header('Content-Type: text/plain; charset=utf-8');
         }
 
-        echo $di->get('config')->debug ? (string) $e : 'Internal server error';
+        echo $debug ? (string) $e : 'Internal server error';
     });
+
+    if (extension_loaded('mbstring')) {
+        mb_substitute_character('none');
+    }
+
+    $config = new Config(require __DIR__ . '/src/Config/Config.php');
+    $debug = (bool) $config->get('debug', false);
+    $di = (new DiFactory($config))->createDefault();
 
     return $di;
 })();
 ```
+
+The exception handler logs to your `logger` service (`Foo\Service\Logger` in the config above). The handlers are set before the container is built, so they also catch a mistake in the config or in a service provider. There is no logger at that point, and later the logger itself can fail (it isn't registered, or its directory isn't writable), so the handler falls back to PHP's error log, `error_log()`.
+
+It logs `(string) $e`, which has the exception's class, message, file and stack trace: Phalcon's logger leaves out an exception passed as context (`['exception' => $e]`). A stack trace can show the arguments of each call, passwords included, so turn on `zend.exception_ignore_args` in production.
 
 The document root is **public**, so only the front controller is reachable from the web. Keeping the boot in a file of its own isn't about that any more: it lets everything that needs the application build it the same way, while only the front controller handles a request.
 
@@ -421,47 +439,62 @@ use Phalcon\Config\Config;
 require_once __DIR__ . '/vendor/autoload.php';
 
 // Cli example
-(function () {
-    $config = new Config(
-        require __DIR__ . '/src/Config/Config.php'
-    );
+(static function (): void {
+    $di = null;
+    $debug = false;
 
+    // PHP's warnings and notices as exceptions, unless silenced with @
+    set_error_handler(static function (int $severity, string $message, string $file, int $line): bool {
+        if (!(error_reporting() & $severity)) {
+            return false;
+        }
+
+        throw new ErrorException($message, 0, $severity, $file, $line);
+    });
+
+    // An exception nothing else caught: logged, and shown on the console
+    // (with the file and line in debug mode)
+    set_exception_handler(static function (Throwable $e) use (&$di, &$debug): void {
+        try {
+            if ($di === null) {
+                error_log((string) $e);     // there is no container yet
+            } else {
+                $di->get('logger')->error((string) $e);
+            }
+        } catch (Throwable $failure) {      // the logger failed: log both
+            error_log((string) $e);
+            error_log((string) $failure);
+        }
+
+        $message = $e->getMessage();
+
+        if ($debug) {
+            $message .= sprintf(' (%s at line %d)', $e->getFile(), $e->getLine());
+        }
+
+        try {
+            if ($di === null) {
+                fwrite(STDERR, $message . PHP_EOL);
+            } else {
+                $di->get('consoleOutput')->writeln('<error>' . $message . '</error>');
+            }
+        } catch (Throwable) {
+            fwrite(STDERR, $message . PHP_EOL);
+        }
+
+        exit(1);
+    });
+
+    $config = new Config(require __DIR__ . '/src/Config/Config.php');
+    $debug = (bool) $config->get('debug', false);
     $di = (new DiFactory($config))->createDefaultCli();
-
-    // Environment
-    set_error_handler(
-        function ($severity, $message, $file, $line) {
-            if (!(error_reporting() & $severity)) {
-                // Unmasked error context
-                return;
-            }
-            throw new \ErrorException($message, 0, $severity, $file, $line);
-        }
-    );
-
-    set_exception_handler(
-        function (Throwable $e) use ($di) {
-            $di->get('logger')->error($e->getMessage(), ['exception' => $e]);
-            $output = $di->get('consoleOutput');
-            $output->writeln('<error>' . $e->getMessage() . '</error>');
-
-            // Verbose exception handling for development
-            if ($di->get('config')->debug) {
-                $output->writeln(sprintf(
-                    '<error>Exception thrown in: %s at line %d.</error>',
-                    $e->getFile(),
-                    $e->getLine())
-                );
-            }
-
-            exit(1);
-        }
-    );
 
     // Run the application
     Bootstrap::handle($di)->run($_SERVER);
 })();
 ```
+
+The error handling works as in [Boot.php](#micro-applications-api-prototype-or-micro-service): it logs to the `logger` service, or to PHP's error log when there is no logger to use. The message goes to the `consoleOutput` service, or to `STDERR` without one.
 
 ### Console options and task actions
 
