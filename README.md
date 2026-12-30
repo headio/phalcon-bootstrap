@@ -231,7 +231,7 @@ return (static function (): DiInterface {
 })();
 ```
 
-The exception handler logs to your `logger` service (`Foo\Service\Logger` in the config above). The handlers are set before the container is built, so they also catch a mistake in the config or in a service provider. There is no logger at that point, and later the logger itself can fail (it isn't registered, or its directory isn't writable), so the handler falls back to PHP's error log, `error_log()`.
+The exception handler logs to your `logger` service (`Foo\Service\Logger` in the config above). The error and exception handlers are set before the container is built, so they also catch a mistake in the config or in a service provider. There is no logger at that point, and later the logger itself can fail (it isn't registered, or its directory isn't writable), so the handler falls back to PHP's error log, `error_log()`.
 
 It logs `(string) $e`, which has the exception's class, message, file and stack trace: Phalcon's logger leaves out an exception passed as context (`['exception' => $e]`). A stack trace can show the arguments of each call, passwords included, so turn on `zend.exception_ignore_args` in production.
 
